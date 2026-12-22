@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Casa</title>
+<meta name="description" content="Panel de casa para un móvil en la pared: limpieza por zonas en 3D, entrenos, menú, compra, gato y avisos.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Casa">
+<meta name="theme-color" content="#cbc6d0" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#16141b" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/casa-180.png">
+<link rel="icon" type="image/png" href="iconos/casa-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700;800&display=swap" crossorigin>
+<link rel="stylesheet" href="css/panel.css">
+</head>
+<body>
+<div id="stage"><div id="labs"></div></div>
+
+<header>
+  <div><h1 id="head">Abriendo tu casa…</h1><p id="sub"></p></div>
+  <div id="clock"><span id="hm">--:--</span><span id="date"></span><span id="temp"></span></div>
+</header>
+
+<section id="dash" aria-label="Resumen de hoy" hidden>
+  <div id="d-now"><span id="d-hm"></span><p><span id="d-date"></span><strong id="d-head"></strong></p><button id="d-wx"></button></div>
+  <div class="t" id="d-gym"></div>
+  <div class="t" id="d-do"></div>
+  <div class="t" id="d-cat"></div>
+  <div class="t" id="d-eat"></div>
+</section>
+
+<div id="empty" hidden>
+  <button class="go" data-a="demo">Cargar la casa de ejemplo</button>
+  <button class="alt" data-a="view" data-id="plano" style="background:var(--card)">Dibujar la mía</button>
+</div>
+
+<div id="dock">
+  <div id="layers">
+    <button data-a="layer" data-id="limpieza">Limpieza</button>
+    <button data-a="layer" data-id="luces">Luces</button>
+    <button data-a="rest" id="b-rest">Reposo</button>
+    <button data-a="alloff" id="b-off" hidden>Apagar todo</button>
+  </div>
+  <section id="sheet" hidden>
+    <button class="x" id="back" data-a="home" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div data-v="room">
+      <div id="room"></div>
+      <form id="f-note" class="note"><input id="note-t" placeholder="Apuntar algo aquí" aria-label="Avería o nota de esta zona" autocomplete="off" maxlength="80"><button value="averia">Avería</button><button value="nota">Nota</button></form>
+    </div>
+
+    <div data-v="hoy">
+      <h2>Hoy</h2>
+      <form id="f-ask"><div class="add"><input id="ask-t" placeholder="He limpiado la cocina, falta leche…" aria-label="Di qué has hecho o qué falta" autocomplete="off" maxlength="300"><button class="go" id="ask-b">Decir</button></div></form>
+      <div id="ask-o" role="status"></div>
+      <div id="wx"></div>
+      <form id="f-city"><div class="add"><input id="city-t" placeholder="Tu ciudad" aria-label="Ciudad para el tiempo" autocomplete="off" maxlength="60"><button class="go">Ver el tiempo</button></div></form>
+      <h3 id="h-gym">Entreno</h3>
+      <div id="gym"></div>
+      <details><summary>La semana de entrenos<span id="gym-n"></span></summary><ul id="gym-w"></ul></details>
+      <p class="meta" id="gym-c"></p>
+      <div class="row"><button class="link" data-a="copia">Traer mi copia</button></div>
+      <input type="file" id="gym-f" accept=".json,application/json" hidden>
+      <h3 id="h-cat">El gato</h3>
+      <div id="cat" class="cat"></div>
+      <div id="vet-o"></div>
+      <details><summary>Fechas del veterinario</summary><div id="vet"></div></details>
+      <h3 id="h-task">Tareas</h3>
+      <form id="f-task" style="margin-top:0">
+        <div class="add"><input id="task-t" placeholder="Añadir una tarea" aria-label="Nueva tarea" autocomplete="off" maxlength="80"><button class="go">Añadir</button></div>
+        <div class="two"><select id="task-r" aria-label="Zona"></select>
+          <select id="task-e" aria-label="Se repite"><option value="0">Una vez</option><option value="1">Cada día</option><option value="3">Cada 3 días</option><option value="7">Cada semana</option><option value="14">Cada 2 semanas</option><option value="30">Cada mes</option></select></div>
+      </form>
+      <div id="tasks"></div>
+      <p class="meta" id="score" style="margin-top:14px"></p>
+    </div>
+
+    <div data-v="comida">
+      <div class="top"><h2>Comida</h2><div class="chips" id="food"></div></div>
+      <div id="p-compra">
+        <form id="f-shop"><div class="add"><input id="shop-t" placeholder="¿Qué falta?" aria-label="Producto" autocomplete="off" maxlength="60"><button class="go">Añadir</button></div></form>
+        <div class="chips" id="quick" style="margin:10px 0 6px"></div>
+        <ul id="shop"></ul>
+        <button class="alt" data-a="shopclear" id="b-clear" style="width:100%;margin-top:10px">Quitar lo comprado</button>
+      </div>
+      <div id="p-menu">
+        <div id="days" style="margin-top:8px"></div>
+        <div class="chips" style="margin-top:6px"><button data-a="weekshop" id="b-week">Pasar los ingredientes a la compra</button><button data-a="week" id="b-fill">Completar las cenas</button></div>
+        <div id="ideas-w">
+          <h3>Ideas para cenar</h3>
+          <form id="f-idea" style="margin-top:0"><div class="add"><input id="idea-t" placeholder="Pollo, arroz, tomate…" aria-label="Qué tienes en casa" autocomplete="off" maxlength="200"><button class="go" id="idea-b">Dame ideas</button></div></form>
+          <div id="idea-o" role="status"></div>
+          <div id="ideas"></div>
+        </div>
+      </div>
+      <form id="f-day" hidden>
+        <h3 id="day-h" style="margin:8px 0 0"></h3>
+        <label class="fld">Comida<input id="day-c" autocomplete="off" maxlength="80"></label>
+        <label class="fld">Cena<input id="day-n" autocomplete="off" maxlength="80"></label>
+        <label class="fld">Ingredientes, separados por comas<input id="day-i" autocomplete="off" maxlength="400"></label>
+        <div id="day-p"></div>
+        <div class="row"><button class="go">Guardar</button><button type="button" class="alt" data-a="day" data-id="">Volver</button></div>
+      </form>
+    </div>
+
+    <div data-v="avisos">
+      <h2>Avisos</h2>
+      <div id="timers"></div>
+      <h3>Poner un temporizador</h3>
+      <div class="chips" id="presets"></div>
+      <form id="f-timer"><div class="add" style="grid-template-columns:1fr 84px auto"><input id="timer-n" placeholder="Otro" aria-label="Nombre del aviso" autocomplete="off" maxlength="30"><input id="timer-m" type="number" inputmode="numeric" min="1" max="1440" placeholder="min" aria-label="Minutos"><button class="go">Poner</button></div></form>
+      <h3>Qué basura se saca</h3>
+      <div class="days" id="trash"></div>
+      <p class="meta" style="margin-top:8px">Toca un día para cambiarlo.</p>
+    </div>
+
+    <div data-v="plano">
+      <div class="top"><h2>Mi casa</h2><button class="alt" data-a="addroom" style="height:44px">Añadir zona</button></div>
+      <p class="meta" style="margin-top:4px">Arrastra las zonas para moverlas y tira de la esquina para cambiar el tamaño. Cada cuadro es un metro.</p>
+      <svg id="plan" viewBox="-.5 -.5 14 14" role="group" aria-label="Plano de la casa"></svg>
+      <p id="overlap" class="meta" hidden><b>Hay zonas que se pisan.</b> Sepáralas para que las paredes salgan bien.</p>
+      <div id="edit" style="display:grid;gap:8px">
+        <div class="row"><input id="ed-n" aria-label="Nombre de la zona" maxlength="24"><select id="ed-t" aria-label="Tipo de zona"></select></div>
+        <div class="step"><span>Limpiar cada <b id="ed-e"></b></span><span><button data-a="every" data-id="-1" aria-label="Menos días">−</button> <button data-a="every" data-id="1" aria-label="Más días">+</button></span></div>
+        <button class="alt" data-a="delroom">Borrar esta zona</button>
+      </div>
+      <p class="meta" style="margin-top:12px">Si tienes un archivo con tu casa, cárgalo con «Traer copia», más abajo.</p>
+      <h3>Tiempo y comidas</h3>
+      <label class="fld">Ciudad para el tiempo<input id="set-city" autocomplete="off" maxlength="60"></label>
+      <label class="fld">Lo que no comes, separado por comas<input id="set-food" autocomplete="off" maxlength="160"></label>
+      <h3>Este aparato</h3>
+      <button class="sw" data-a="autorest" id="b-auto">Pasar a reposo tras 3 minutos sin tocarlo</button>
+      <p class="meta" id="where"></p>
+      <div class="row" style="margin-top:12px"><button class="alt" data-a="guardar">Guardar copia</button><button class="alt" data-a="traer">Traer copia</button></div>
+      <input type="file" id="casa-f" accept=".json,application/json" hidden>
+      <p class="meta" style="margin-top:12px">El tiempo es de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, que solo recibe tu ciudad.</p>
+    </div>
+  </section>
+  <nav id="nav"></nav>
+</div>
+
+<div id="rest" hidden><b id="r-hm"></b><p id="r-date"></p><p id="r-head"></p><ul id="r-info"></ul></div>
+<div id="toast" role="status" hidden><span></span><button hidden>Deshacer</button></div>
+<div id="alarm" role="alert" hidden><span></span><button data-a="ack">Vale</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous"></script>
+<script src="js/muebles.js"></script>
+<script src="js/motor3d.js"></script>
+<script src="js/entrenos.js"></script>
+<script src="js/tiempo.js"></script>
+<script src="js/ayudante.js"></script>
+<script src="js/panel.js"></script>
+</body>
+</html>

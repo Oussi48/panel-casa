@@ -1,0 +1,18 @@
+{
+  "name": "Panel de casa",
+  "short_name": "Casa",
+  "description": "Limpieza por zonas en 3D, entrenos, menú, compra, gato y avisos.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#16141b",
+  "theme_color": "#24597a",
+  "icons": [
+    { "src": "iconos/casa-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/casa-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/casa-512-recortable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
