@@ -293,26 +293,25 @@ function step(dt){
   return go}
 function vis(){for(const [id,v]of Object.entries(rv)){const on=!focus||focus===id;v.root.visible=on;if(!on)continue;for(const s of'nsew'){const b=focus&&back(s,c.az),set=(k,q)=>{if(v.g[k])v.g[k].visible=q};set(s+'l',!focus);set(s+'t',!!focus&&b);set(s+'b',!!focus&&!b);set(s.toUpperCase(),!!focus&&b)}}}
 const lv=new T.Vector3();
-function place(){const L=[];for(const el of labs.children){const v=rv[el.dataset.id];if(!v)continue;lv.set(v.x,.35,v.z).project(cam);L.push({el,x:(lv.x+1)/2*W,y:(1-lv.y)/2*H,w:el.offsetWidth/2,h:el.offsetHeight/2})}
+function place(){const L=[];for(const el of labs.children){const v=rv[el.dataset.id];if(!v||!el.offsetWidth)continue;lv.set(v.x,.35,v.z).project(cam);L.push({el,x:(lv.x+1)/2*W,y:(1-lv.y)/2*H,w:el.offsetWidth/2,h:el.offsetHeight/2})}
   L.sort((a,b)=>a.y-b.y);L.forEach((a,i)=>{for(let j=0;j<i;j++){const b=L[j],o=a.h+b.h+3-(a.y-b.y);if(o>0&&Math.abs(a.x-b.x)<a.w+b.w+2)a.y+=o}
-    a.x=clamp(a.x,a.w+6,W-a.w-6);a.el.style.transform=`translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px) translate(-50%,-50%)`})}
+    a.x=clamp(a.x,a.w+6,W-a.w-6)});
+  // los de abajo no se salen: suben y empujan a los que pisan
+  for(let i=L.length-1;i>=0;i--){const a=L[i];a.y=Math.min(a.y,H-a.h-5);for(let j=i+1;j<L.length;j++){const b=L[j];if(Math.abs(a.x-b.x)<a.w+b.w+2&&b.y-a.y<a.h+b.h+3&&b.y>=a.y-1)a.y=b.y-a.h-b.h-3}}
+  L.forEach(a=>{a.el.style.transform=`translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px) translate(-50%,-50%)`})}
 function frame(t){
-  raf=0;if(!RT||gl.getContext().isContextLost())return;const dt=moving?clamp((t-last)/1000,.001,.4):.016;last=t;moving=true;const go=step(dt);
+  raf=0;if(!RT||!shown||gl.getContext().isContextLost()){moving=false;return}const dt=moving?clamp((t-last)/1000,.001,.4):.016;last=t;moving=true;const go=step(dt);
   if(go||dirty){dirty=false;n=0;vis();light(-1);gl.shadowMap.needsUpdate=true;setCam(0,0);gl.setRenderTarget(RT.p);gl.clear();gl.render(scene,cam);showM.uniforms.a.value=RT.p.texture;showM.uniforms.b.value=RT.p.texture;showM.uniforms.k.value=0;blit(showM,null);place();inval();return}
   if(n>=N){moving=false;return}
   light(n);gl.shadowMap.needsUpdate=true;setCam(hal(n+1,2)-.5,hal(n+1,3)-.5);gl.setRenderTarget(RT.s);gl.clear();gl.render(scene,cam);n++;
   addM.uniforms.a.value=RT.a.texture;addM.uniforms.b.value=RT.s.texture;addM.uniforms.k.value=1/n;blit(addM,RT.b);[RT.a,RT.b]=[RT.b,RT.a];
   if(n%2===0||n>=N){showM.uniforms.a.value=RT.p.texture;showM.uniforms.b.value=RT.a.texture;const k=clamp((n-6)/26,0,1);showM.uniforms.k.value=k*k*(3-2*k);blit(showM,null)}
   if(n<N)inval();else setCam(0,0)}
-let lay='';
-function layout(){
-  const w=stage.clientWidth,h=stage.clientHeight,pr=Math.min(devicePixelRatio||1,2.25),sh=$('sheet'),nav=$('nav'),hd=document.querySelector('header'),land=matchMedia('(orientation:landscape) and (min-width:600px)').matches,open=!sh.hidden,rs=app.state().rest;if(!w||!h)return;
-  let x=10,y=(hd.offsetHeight||parseFloat(getComputedStyle(hd).paddingTop))+8,r=w-10,b=h-10;
-  if(rs){if(land){x=w*.48;y=16}else{const i=$('r-info');y=clamp(i.offsetTop+i.offsetHeight+26,h*.42,h*.62)}b=h-24}
-  else if(land){const d=$('dash');x=nav.offsetWidth+6;if(document.body.classList.contains('dash')||open)y=10;r=(open?sh:d.hidden?{offsetLeft:w}:d).offsetLeft-8;b=h-10}
-  else b=(open?sh:$('layers')).offsetTop+$('dock').offsetTop-8;
-  const sig=[w,h,pr,x,y,r,b].join();if(sig===lay)return;const size=!lay.startsWith([w,h,pr].join()+',');lay=sig;W=w;H=h;free={x,y,w:Math.max(80,r-x),h:Math.max(80,b-y)};
-  if(size){gl.setPixelRatio(pr);gl.setSize(W,H,false);targets(Math.round(W*pr),Math.round(H*pr))}dirty=true;inval()}
+let lay='',shown=false;
+function layout(){ // la maqueta llena el hueco donde está; si cambia de tamaño, la cámara salta sin animar
+  const w=stage.clientWidth,h=stage.clientHeight,pr=Math.min(devicePixelRatio||1,2.25);if(!w||!h){shown=false;return}
+  const sig=[w,h,pr].join(),size=sig!==lay;if(!size&&shown)return;shown=true;lay=sig;W=w;H=h;const m=app.state().rest?18:10;free={x:m,y:m,w:Math.max(60,w-2*m),h:Math.max(60,h-2*m)};
+  if(size){c.D=0;gl.setPixelRatio(pr);gl.setSize(W,H,false);targets(Math.round(W*pr),Math.round(H*pr))}dirty=true;inval()}
 
 /* ---------- gestos ---------- */
 const ptr=new Map();let tap=null,pinch=0;const ray=new T.Raycaster();
@@ -321,10 +320,9 @@ stage.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)retu
   if(ptr.size===2){ptr.set(e.pointerId,[e.clientX,e.clientY]);const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)goal.zoom=clamp(goal.zoom*d/pinch,.7,3);pinch=d;tap=null}
   else{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8)return;ptr.set(e.pointerId,[e.clientX,e.clientY]);tap=null;goal.az-=dx*.008;goal.el=clamp(goal.el+dy*.005,.35,1.5)}inval()});
 const up=e=>{ptr.delete(e.pointerId);pinch=0;if(!tap||e.type!=='pointerup'||e.timeStamp-tap.t>600){tap=null;return}
-  let id=tap.lab;if(!id){if(!focus){ray.setFromCamera({x:e.clientX/W*2-1,y:1-e.clientY/H*2},cam);id=ray.intersectObjects(Object.values(rv).map(v=>v.floor))[0]?.object.userData.id}}tap=null;app.pick(id)};
+  let id=tap.lab;if(!id){if(!focus){const b=stage.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/W*2-1,y:1-(e.clientY-b.top)/H*2},cam);id=ray.intersectObjects(Object.values(rv).map(v=>v.floor))[0]?.object.userData.id}}tap=null;app.pick(id)};
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',e=>{e.preventDefault();goal.zoom=clamp(goal.zoom*Math.exp(-e.deltaY*.0015),.7,3);inval()},{passive:false});
-labs.addEventListener('click',e=>{if(e.detail===0){const l=e.target.closest('.lab');if(l)app.pick(l.dataset.id)}});
 function burst(id){const v=rv[id];if(!v||still)return;const m=new T.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.5,roughness:.03,envMapIntensity:2.2,depthWrite:false}),g=new T.Group();for(let i=0;i<34;i++){const o=new T.Mesh(ball(),m);o.scale.setScalar(.03+Math.random()*.07);o.position.set((Math.random()-.5)*v.w*.85,.05+Math.random()*.4,(Math.random()-.5)*v.d*.85);o.userData.v=.45+Math.random()*.9;g.add(o)}g.position.set(v.x+BX.x,0,v.z+BX.z);house.add(g);fx.push({g,m,life:1.8});inval()}
 gl.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf);raf=0});
 gl.domElement.addEventListener('webglcontextrestored',()=>{RT=null;lay='';mkEnv();gl.shadowMap.enabled=true;gl.shadowMap.autoUpdate=false;still_=null;build();layout()});
