@@ -6,7 +6,7 @@
 <meta name="description" content="Panel de casa para un móvil en la pared: limpieza por zonas en 3D, tareas, entrenos, menú, compra, gato y temporizadores.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.groq.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.groq.com https://generativelanguage.googleapis.com https://es.wikipedia.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -81,7 +81,7 @@
         <h2>Asistente</h2>
         <div class="grupo"><button data-a="hoja" data-id="oussi">Oussi<span class="nota" id="set-oussi"></span></button></div>
         <h2>Pantalla</h2>
-        <div class="grupo"><button class="int" data-a="autoreposo" id="b-auto">Reposo a los 3 minutos</button><div>Aspecto<div class="seg" id="s-tema"></div></div></div>
+        <div class="grupo"><button class="int" data-a="autoreposo" id="b-auto">Reposo a los 3 minutos</button><button data-a="foto">Imagen en reposo<span class="nota" id="set-foto"></span></button><button data-a="quitafoto" id="b-sinfoto" class="rojo">Quitar la imagen</button><div>Aspecto<div class="seg" id="s-tema"></div></div></div>
         <p class="nota" id="instalar"></p>
       </div>
       <div class="rueda">
@@ -90,9 +90,9 @@
         <h2>Copias</h2>
         <div class="grupo"><button data-a="guardar">Guardar copia</button><button data-a="traer">Traer copia</button><button data-a="pesos">Traer pesos de Entrenos</button></div>
         <p class="nota">Todo se guarda solo en este aparato. Guarda una copia de vez en cuando. <span id="g-copia"></span></p>
-        <p class="nota">El tiempo es de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, que solo recibe tu ciudad. Oussi usa <a href="https://groq.com/" target="_blank" rel="noopener">Groq</a>, y solo si pones tu clave.</p>
+        <p class="nota">El tiempo es de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, que solo recibe tu ciudad. Oussi usa <a href="https://groq.com/" target="_blank" rel="noopener">Groq</a>, Google Gemini y la Wikipedia, y solo si pones tu clave.</p>
       </div>
-      <input type="file" id="casa-file" accept=".json,application/json" hidden><input type="file" id="gym-file" accept=".json,application/json" hidden>
+      <input type="file" id="casa-file" accept=".json,application/json" hidden><input type="file" id="gym-file" accept=".json,application/json" hidden><input type="file" id="foto-file" accept="image/*" hidden>
     </div>
   </section>
 
@@ -125,11 +125,19 @@
         <ol><li>Entra en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> y crea tu cuenta.</li><li>Toca <b>Create API Key</b> y copia la clave.</li><li>Pégala aquí.</li></ol>
         <form id="f-clave" class="linea"><input id="clave-t" type="password" placeholder="gsk_…" aria-label="Clave de Groq" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200"><button class="ppal">Guardar</button></form><p id="clave-o" class="aviso" role="status"></p>
         <p class="nota">La clave se queda en este aparato y no va en las copias. Cuando hables con Oussi, tu voz, tu pregunta y los datos de la casa que puedes ver en el panel se enviarán a Groq.</p></div>
-      <div id="ou-mandos"><p id="ou-estado" role="status"></p><div class="grupo"><button class="int" data-a="ousi" data-id="oye" id="ou-oye">Contestar al oír «Oussi»</button><button class="int" data-a="ousi" data-id="casa" id="ou-casa">Que sepa de mi casa</button><button data-a="ouprueba" id="ou-prueba">Probar si me oye</button><button data-a="ouaprende" id="ou-otra">Enseñarle otra vez la palabra</button><button data-a="ouquita" class="rojo">Quitar la clave</button></div>
+      <div id="ou-mandos"><p id="ou-estado" role="status"></p><div class="grupo"><button class="int" data-a="ousi" data-id="oye" id="ou-oye">Contestar al oír «Oussi»</button><button class="int" data-a="ousi" data-id="casa" id="ou-casa">Que sepa de mi casa</button><button data-a="hoja" data-id="cerebro">Inteligencia<span class="nota" id="ou-ia"></span></button><button data-a="ouprueba" id="ou-prueba">Probar si me oye</button><button data-a="ouaprende" id="ou-otra">Enseñarle otra vez la palabra</button><button data-a="ouquita" class="rojo">Quitar las claves</button></div>
         <p id="ou-vieja" class="nota">Enséñale otra vez la palabra: ahora también aprende a oírla desde lejos.</p>
         <p id="ou-sordo" class="aviso" role="status"></p><div id="ou-permiso"></div>
-        <p class="nota">Solo te oye con el panel abierto y en pantalla, no con el iPhone bloqueado ni con otra app delante. Mientras espera la palabra «Oussi», no envía nada. Tu voz sale hacia Groq solo después de llamarlo o de tocar el micrófono. Escuchar gasta batería: deja el móvil enchufado.</p></div>
+        <p class="nota">Solo te oye con el panel abierto y en pantalla, no con el iPhone bloqueado ni con otra app delante. Mientras espera la palabra «Oussi», no envía nada. Tu voz sale hacia Groq solo después de llamarlo o de tocar el micrófono, y tu pregunta, con lo que sabe de la casa, hacia la IA que conteste. Escuchar gasta batería: deja el móvil enchufado.</p></div>
       <div id="ou-clase"><div class="clase"><span class="mic"></span><p><strong></strong><small></small></p></div><ul class="puntos"><li></li><li></li><li></li><li></li><li></li></ul><p class="aviso" role="status"></p><button class="sec" data-a="ouaprende" id="ou-repite">Probar de nuevo</button><button class="sec" data-a="ouera" id="ou-era">Sí era «Oussi»</button></div>
+    </div>
+    <div data-h="cerebro">
+      <div id="ce-pasos"><p class="nota">Ahora contesta una IA básica. Con una clave gratis de Google contesta <b>Gemini</b>, que es mucho más lista.</p>
+        <ol><li>Entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Toca <b>Create API key</b> y copia la clave.</li><li>Pégala aquí.</li></ol>
+        <form id="f-gemini" class="linea"><input id="gemini-t" type="password" placeholder="Clave de Google" aria-label="Clave de Google" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300"><button class="ppal">Guardar</button></form><p id="gemini-o" class="aviso" role="status"></p>
+        <p class="nota">No actives la facturación en esa página y seguirá siendo gratis. La clave se queda en este aparato y no va en las copias. Google recibirá tus preguntas y, si lo tienes activado, los datos de la casa. Si Groq no puede oírte, también tu voz.</p></div>
+      <div id="ce-puesta"><p id="ce-ia"></p><div class="grupo"><button data-a="quitagemini" class="rojo">Quitar la clave de Google</button></div></div>
+      <p class="nota" id="ce-fallo"></p>
     </div>
     <div data-h="nueva">
       <form id="f-nueva"><div class="seg" id="n-seg"></div>
@@ -146,7 +154,7 @@
   </div>
 </div>
 
-<div id="rest" hidden><div class="r-t"><b id="r-hm"></b><p id="r-fecha"></p><p id="r-que"></p><ul id="r-info"></ul><p id="r-oye"></p></div><div class="hueco" id="h-rest"></div></div>
+<div id="rest" hidden><div class="r-t"><b id="r-hm"></b><p id="r-fecha"></p><p id="r-que"></p><ul id="r-info"></ul><p id="r-oye"></p></div><div class="hueco" id="h-rest"></div><img id="r-foto" alt="" hidden></div>
 <div id="oussi" role="dialog" aria-modal="true" aria-label="Oussi" hidden>
   <button class="red" data-a="oucierra" id="o-x" aria-label="Cerrar"></button>
   <div class="o-m"><button id="o-mic" data-a="ouboton"><i></i><span></span></button><p id="o-est" role="status"></p></div>
@@ -163,6 +171,7 @@
 <script src="app/tiempo.js"></script>
 <script src="app/ayudante.js"></script>
 <script src="app/oido.js"></script>
+<script src="app/cerebro.js"></script>
 <script src="app/oussi.js"></script>
 <script src="app/panel.js"></script>
 </body>

@@ -31,6 +31,8 @@ o cargar un archivo que ya la traiga con **Ajustes → Traer copia**. Ese archiv
 
 Oussi necesita una clave de [Groq](https://console.groq.com/keys), que tiene un plan gratis con límites de uso. Se pone en **Ajustes → Oussi**.
 
+Para respuestas más listas, pon también una clave de [Google AI Studio](https://aistudio.google.com/apikey), con plan gratis, en **Ajustes → Oussi → Inteligencia**. Contesta Gemini y, si falla o gasta lo gratis, el panel pasa solo a la siguiente IA; Groq queda de reserva.
+
 1. Toca el micrófono y habla. Al callarte, la pregunta se envía sola.
 2. Para llamarlo por su nombre, activa **Contestar al oír «Oussi»** y enséñale la palabra: la dices cuatro veces, y luego una frase distinta.
    Funciona con la app abierta y en pantalla, también en reposo.
@@ -40,7 +42,7 @@ Oussi necesita una clave de [Groq](https://console.groq.com/keys), que tiene un 
 El iPhone puede volver a pedir el permiso del micrófono cada vez que se abre la app. Si no lo pide, se cambia en los ajustes del iPhone, en **Apps → Safari → Micrófono**.
 
 El nombre se reconoce dentro del aparato, comparando lo que oye con tus muestras (`app/oido.js`), sin enviar nada.
-La transcripción la hace Whisper y la respuesta `gpt-oss-120b`, los dos en Groq. La voz que lee la respuesta es la del propio aparato.
+La transcripción la hace Whisper en Groq. La respuesta, Gemini si hay clave de Google y, si no, `gpt-oss-120b` en Groq. Lo que ha podido cambiar hace poco se busca en internet o en la Wikipedia. La voz que lee la respuesta es la del propio aparato.
 Lo que Oussi apunta pasa por las mismas comprobaciones que «Apuntar» y se puede deshacer. No puede borrar nada.
 
 ## Datos y privacidad
@@ -54,7 +56,8 @@ y, la primera vez, a cdnjs para la biblioteca 3D.
 Si pones una clave de Groq y hablas con Oussi, a Groq se envían la grabación de tu pregunta, el texto y los últimos mensajes de la conversación,
 más los datos de la casa que hacen falta para contestar: zonas, tareas, averías, compra, menú, entrenos, gato, basura, temporizadores y tiempo.
 Con **Que sepa de mi casa** apagado, esos datos no se envían. El plano no se envía nunca.
-La clave y las muestras de tu voz se quedan en el aparato y no van en las copias.
+Si pones también una clave de Google, las preguntas y esos datos van a Google en lugar de a Groq, y la grabación solo si Groq no puede oírla. En las búsquedas, la Wikipedia recibe unas palabras clave.
+Las claves, la imagen del reposo y las muestras de tu voz se quedan en el aparato y no van en las copias.
 
 ## Archivos
 
@@ -66,7 +69,8 @@ La clave y las muestras de tu voz se quedan en el aparato y no van en las copias
 | `app/entrenos.js` | El plan de entrenos |
 | `app/ayudante.js` | Entiende las frases de «Apuntar» y guarda las recetas |
 | `app/tiempo.js` | Consulta el tiempo |
-| `app/oussi.js` | El asistente de voz: micrófono, preguntas a Groq y voz |
+| `app/oussi.js` | El asistente de voz: micrófono, conversación y voz |
+| `app/cerebro.js` | A qué IA se pregunta y qué hacer si falla |
 | `app/oido.js`, `app/micro.js` | Reconocen cuándo hablas y la palabra «Oussi», sin internet |
 | `sw.js` | Permite abrirla sin internet |
 

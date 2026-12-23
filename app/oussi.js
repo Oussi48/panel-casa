@@ -1,16 +1,17 @@
 /* Oussi, el asistente de voz. Espera su nombre dentro del aparato (oido.js) y, cuando lo llamas,
-   manda tu pregunta a Groq con la clave que hayas puesto, enseña la respuesta y la lee en voz alta. */
+   la manda a la IA (cerebro.js) con las claves que hayas puesto, enseña la respuesta y la lee en voz alta. */
 window.Oussi=({casa,haz,local,cambia})=>{
-const API='https://api.groq.com/openai/v1/',HZ=16000;
-const OIR=['whisper-large-v3-turbo','whisper-large-v3'],IA=['openai/gpt-oss-120b','openai/gpt-oss-20b'];
-let G={k:'',oir:OIR[0],ia:IA[0],casa:true,oye:false,moldes:null,umbral:0,lejos:null,umbralLejos:0};
-try{G={...G,...JSON.parse(localStorage.getItem('panel-oussi')||'{}')}}catch{}
-const guarda=()=>{try{localStorage.setItem('panel-oussi',JSON.stringify(G))}catch{}cambia()};
+const HZ=16000;
+// k y g: claves de Groq y de Google; gs: las IA de Google que deja usar; pausa: hasta cuándo no vale la pena preguntar a cada una
+const G={k:'',g:'',gs:null,pausa:{},quien:'',fallo:null,casa:true,oye:false,moldes:null,umbral:0,lejos:null,umbralLejos:0};
+try{Object.assign(G,JSON.parse(localStorage.getItem('panel-oussi')||'{}'))}catch{}
+const graba=()=>{try{localStorage.setItem('panel-oussi',JSON.stringify(G))}catch{}},guarda=()=>{graba();cambia()};
+const C=window.Cerebro({G,apunta:o=>{Object.assign(G,o);graba()}});
 // las muestras de la palabra, de cerca y como sonarían de lejos, cada grupo con su límite
 const grupos=()=>G.moldes?[{m:Oido.saca(G.moldes),u:G.umbral},...(G.lejos?[{m:Oido.saca(G.lejos),u:G.umbralLejos}]:[])]:null;
 let moldes=grupos();
 // est: cerrado, abre (esperando al micrófono), escucha, piensa, habla o listo. turno cambia al empezar o cerrar, y anula lo que quedaba a medias
-let est='cerrado',turno=0,pide='',dice='',fallo='',deshacer=null,hist=[],porVoz=false,corta=null;
+let est='cerrado',turno=0,pide='',dice='',fallo='',deshacer=null,hist=[],porVoz=false;
 const pon=(e,o={})=>{est=e;if('pide'in o)pide=o.pide;if('dice'in o)dice=o.dice;if('fallo'in o)fallo=o.fallo;if('deshacer'in o)deshacer=o.deshacer;cambia()};
 
 /* ---------- micrófono ---------- */
@@ -49,7 +50,7 @@ function descansa(){if(atento){atento=false;suelta();cambia()}}
 
 /* ---------- escuchar la pregunta ---------- */
 async function pregunta({nombre=false,cola=[],antes=null,sigue=false,otra=false}={}){
-  const t=++turno;corta?.abort();speechSynthesis?.cancel();atento=false;oyente=null;desbloquea();
+  const t=++turno;C.para();speechSynthesis?.cancel();atento=false;oyente=null;desbloquea();
   if(!G.k){est='cerrado';cambia();return'clave'}
   porVoz=true;otraVez=otra?null:()=>pregunta({nombre,sigue,otra:true});pon(mic?.vivo?'escucha':'abre',sigue||otra?{fallo:''}:{pide:'',dice:'',fallo:'',deshacer:null});if(!sigue&&!otra&&Date.now()-ultimo>3e5)hist=[];
   try{await abre()}catch{if(t===turno)pon('listo',{fallo:sordo});return}
@@ -66,44 +67,34 @@ async function pregunta({nombre=false,cola=[],antes=null,sigue=false,otra=false}
 let acaba=null,ultimo=0;
 
 /* ---------- la IA ---------- */
-const espera=m=>{const x=/try again in ((?:\d+h)?(?:\d+m(?!s))?)/i.exec(m||'');return x&&x[1]?'Vuelve a probar en '+x[1].replace(/(\d+)h/,(_,h)=>h+(h==='1'?' hora ':' horas ')).replace(/(\d+)m/,(_,n)=>n+(n==='1'?' minuto':' minutos')).trim()+'.':'Espera un momento y prueba otra vez.'};
-async function llama(ruta,body,ms){const c=corta=new AbortController(),r_=setTimeout(()=>c.abort('tarde'),ms);
-  try{const r=await fetch(API+ruta,{method:body?'POST':'GET',body,signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{Authorization:'Bearer '+G.k,...(typeof body==='string'?{'Content-Type':'application/json'}:{})}});
-    if(r.ok)return await r.json();const m=(await r.json().catch(()=>0))?.error?.message||'';
-    throw Object.assign(Error(m),{texto:r.status===401?'La clave de la IA no vale. Cámbiala en Ajustes.':r.status===403?'Tu cuenta de Groq no permite esto.':r.status===429?'He llegado al límite gratis. '+espera(m):'La IA no ha podido responder. Prueba otra vez.',codigo:r.status})}
-  catch(e){if(e.texto)throw e;throw Object.assign(Error(),{texto:c.signal.reason==='tarde'?'La IA tarda demasiado. Prueba otra vez.':navigator.onLine===false?'No hay internet.':'No puedo conectar con la IA.'})}
-  finally{clearTimeout(r_)}}
-async function transcribe(t,x){pon('piensa');const f=new FormData();f.append('file',new Blob([Oido.wav(x)],{type:'audio/wav'}),'voz.wav');f.append('model',G.oir);f.append('language','es');f.append('response_format','json');f.append('temperature','0');f.append('prompt','Oussi, el asistente de casa.');
-  let q='';try{q=String((await llama('audio/transcriptions',f,25e3)).text||'').trim()}catch(e){if(t===turno)pon('listo',{fallo:e.texto});return}
+async function transcribe(t,x){pon('piensa');let q='';
+  try{q=await C.transcribe(new Blob([Oido.wav(x)],{type:'audio/wav'}))}catch(e){if(t===turno)pon('listo',{fallo:e.texto||''});return}
   if(t!==turno)return;q=q.replace(/^[\s¡¿]*(?:oye[\s,]+)?h?[ou]+[sz]+[iy]\b[\s,.:;!?]*/i,'').trim();
   // con ruido, el transcriptor a veces inventa estas frases
   if(!/[\p{L}\p{N}]/u.test(q)||/amara\.org|^subt[ií]tulos (?:por|realizados)|^gracias por ver|suscr[ií]bete/i.test(q)){pon('listo',{fallo:'No te he entendido. Toca el micrófono y prueba otra vez.'});return}
   if(/^[¡¿]?(?:nada|nada m[aá]s|para|calla|c[aá]llate|adi[oó]s|(?:muchas )?gracias|ya est[aá]|olv[ií]dalo|cierra)[.!,\s]*$/i.test(q)){cierra();return}
   responde(t,q)}
-const TIPOS=['limpia','sucia','compra','comprado','tarea','hecha','averia','nota','menu','aviso','gato','entreno'];
-const FORMA={type:'json_schema',json_schema:{name:'respuesta',strict:true,schema:{type:'object',additionalProperties:false,required:['respuesta','acciones','buscar'],properties:{
-  respuesta:{type:'string'},buscar:{type:'string'},acciones:{type:'array',items:{type:'object',additionalProperties:false,required:['tipo','id','texto','fecha','numero','plato'],
-    properties:{tipo:{type:'string',enum:TIPOS},id:{type:'string'},texto:{type:'string'},fecha:{type:'string'},numero:{type:'number'},plato:{type:'string',enum:['','comida','cena']}}}}}}}};
 const ahora=()=>new Date().toLocaleString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (fecha '+new Date().toLocaleDateString('sv')+')';
-const VOZ='Tu respuesta se lee en voz alta: di lo importante en una a tres frases cortas, sin listas, enlaces, símbolos ni emojis. Si te piden más detalle, puedes alargarte un poco.';
-const sistema=()=>`Eres Oussi, el asistente de voz de un panel de casa colgado en la pared. Hablas en español de España, de tú, con naturalidad y sin rodeos. Contestas a cualquier tema, no solo a la casa. ${VOZ} Si no sabes algo, dilo; no te lo inventes. La pregunta viene de un micrófono y puede tener palabras mal oídas.
+const VOZ='Tu respuesta se lee en voz alta: sin listas, enlaces, símbolos ni emojis. Lo normal son de una a cuatro frases; si te piden una explicación, una receta, un cuento o detalles, usa las que hagan falta.';
+const sistema=n=>`Eres Oussi, un asistente muy inteligente que vive en un panel colgado en la pared de una casa. Hablas en español de España, de tú, con naturalidad y sin rodeos. ${VOZ}
+Sirves para cualquier cosa, igual que ChatGPT: ciencia, historia, cuentas, idiomas, cocina, salud, dinero, viajes, tecnología, consejos, ideas, chistes o charla. Piensa bien antes de contestar y da una respuesta útil y concreta. Nunca digas que no puedes hablar de un tema porque eres el asistente de la casa. Si no estás seguro de algo, da tu mejor respuesta y di qué parte no es segura; no te inventes datos. La pregunta viene de un micrófono: si una palabra no encaja, entiende la que suene parecida, y pregunta solo si de verdad no se entiende.
 Ahora es ${ahora()}.
+`;
+const manual=n=>`${sistema()}Contestas con tres campos.
 respuesta: lo que dices.
-buscar: vacío casi siempre. Si hace falta información actual que no tienes (noticias, resultados, precios, horarios), escribe aquí una búsqueda corta sin datos personales y deja respuesta vacía.
-acciones: lista vacía salvo que te pida apuntar o cambiar algo de la casa. Un elemento por cosa y los campos que no uses, vacíos o a 0. Tipos: limpia o sucia (id de la zona); compra (texto: el producto); comprado (texto: tal como está en la lista); tarea (texto, fecha AAAA-MM-DD, numero: cada cuántos días se repite, 0 si es una vez, id de la zona si la hay); hecha (id de la tarea); averia o nota (id de la zona, texto); menu (texto: el plato, fecha, plato: comida o cena); aviso (temporizador; texto: nombre corto, numero: minutos); gato (id: manana, noche, agua o arena); entreno (id del entreno hecho). No puedes borrar nada ni controlar aparatos.
-${G.casa?'Datos de la casa, solo para consultarlos:\n'+casa():'No tienes datos de la casa: quien te usa no los comparte. Puedes apuntar compra, tareas sin zona, menú y temporizadores.'}`;
+buscar: vacío casi siempre. Solo si la respuesta depende de algo que ha podido cambiar hace poco (noticias, resultados, cargos, precios, horarios, estrenos), escribe aquí una búsqueda corta sin datos personales y deja respuesta vacía.
+acciones: lista vacía salvo que te pida apuntar o cambiar algo de la casa. Un elemento por cosa y los campos que no uses, vacíos o a 0, y plato en «no». Tipos: limpia o sucia (id de la zona); compra (texto: el producto); comprado (texto: tal como está en la lista); tarea (texto, fecha AAAA-MM-DD, numero: cada cuántos días se repite, 0 si es una vez, id de la zona si la hay); hecha (id de la tarea); averia o nota (id de la zona, texto); menu (texto: el plato, fecha, plato: comida o cena); aviso (temporizador; texto: nombre corto, numero: minutos); gato (id: manana, noche, agua o arena); entreno (id del entreno hecho). No puedes borrar nada ni controlar aparatos.
+${G.casa?'Datos de la casa, solo para cuando te pregunten por ella:\n'+casa().slice(0,n):'No tienes datos de la casa: quien te usa no los comparte. Puedes apuntar compra, tareas sin zona, menú y temporizadores.'}`;
 const limpio=t=>String(t||'').replace(/【[^】]*】/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,'').replace(/[*_`#>|]+/g,'').replace(/\p{Extended_Pictographic}|\uFE0F/gu,'').replace(/\s+/g,' ').trim();
-async function responde(t,q){pon('piensa',{pide:q,dice:'',fallo:'',deshacer:null});let r;
-  try{const d=await llama('chat/completions',JSON.stringify({model:G.ia,messages:[{role:'system',content:sistema()},...hist.slice(-6),{role:'user',content:q}],response_format:FORMA,reasoning_effort:'low',include_reasoning:false,max_completion_tokens:1500}),3e4);if(t!==turno)return;r=JSON.parse(d.choices[0].message.content)}
-  catch(e){if(t!==turno)return;
+async function responde(t,q){pon('piensa',{pide:q,dice:'',fallo:'',deshacer:null});let r,s,u=null;
+  try{r=await C.piensa({sistema:manual,hist,q});if(t!==turno)return;s=limpio(r.respuesta);
+    if(r.acciones.length){const h=haz(r.acciones);u=h.deshacer;if(!h.hecho.length)s='No he podido apuntarlo. Dímelo de otra forma.';else if(!s)s='Hecho.'}
+    else if(r.buscar){pon('piensa',{dice:'Lo busco en internet…'});try{s=limpio(await C.busca(q,r.buscar,{sistema,hist}))}catch(e){if(!s)throw e}if(t!==turno)return}}
+  catch(e){if(t!==turno||e.codigo==='parado')return;
     // sin IA, lo de casa se sigue entendiendo con las reglas de siempre
-    const l=local(q);if(l){termina(t,q,l.dice,l.deshacer);return}pon('listo',{fallo:e.texto||'La IA no ha podido responder. Prueba otra vez.'});return}
-  let s=limpio(r.respuesta),u=null;const A=Array.isArray(r.acciones)?r.acciones:[];
-  if(A.length){const h=haz(A);u=h.deshacer;if(!h.hecho.length)s='No he podido apuntarlo. Dímelo de otra forma.';else if(!s)s='Hecho.'}
-  else if(r.buscar){pon('piensa',{pide:q,dice:'Lo busco en internet…'});try{s=limpio(await busca(q,r.buscar))}catch(e){if(t!==turno)return;s='';pon('listo',{dice:'',fallo:e.codigo===429?e.texto:'No he podido buscarlo en internet.'});return}if(t!==turno)return}
+    const l=local(q);if(l){termina(t,q,l.dice,l.deshacer);return}pon('listo',{dice:'',fallo:e.texto||'Algo ha fallado. Prueba otra vez.'});return}
   termina(t,q,s||'No tengo respuesta para eso.',u)}
-async function busca(q,b){const d=await llama('chat/completions',JSON.stringify({model:G.ia,messages:[{role:'system',content:`Eres Oussi, un asistente de voz. Hablas en español de España. Busca en internet y contesta solo con lo que encuentres. ${VOZ} Ahora es ${ahora()}.`},{role:'user',content:`${q}\n(Búsqueda sugerida: ${b})`}],tools:[{type:'browser_search'}],tool_choice:'required',reasoning_effort:'low',max_completion_tokens:2000}),45e3);return d.choices[0].message.content}
-function termina(t,q,s,u){ultimo=Date.now();hist.push({role:'user',content:q},{role:'assistant',content:s});hist=hist.slice(-6);pon('habla',{pide:q,dice:s,fallo:'',deshacer:u});
+function termina(t,q,s,u){ultimo=Date.now();hist.push({role:'user',content:q},{role:'assistant',content:s});hist=hist.slice(-12);pon('habla',{pide:q,dice:s,fallo:'',deshacer:u});
   lee(s,()=>{if(t!==turno||est!=='habla')return;if(porVoz)pregunta({sigue:true});else pon('listo')})}
 
 /* ---------- hablar ---------- */
@@ -120,7 +111,7 @@ function lee(t,fin){const s=window.speechSynthesis;let ya=false;const f=()=>{if(
 /* ---------- enseñarle la palabra ---------- */
 let ensena=null;
 const largo=e=>e.fin-e.ini;
-async function clase(paso,arranca){turno++;corta?.abort();atento=false;suelta();est='cerrado';desbloquea();const t=turno;ensena={paso:-1,mal:''};cambia();
+async function clase(paso,arranca){turno++;C.para();atento=false;suelta();est='cerrado';desbloquea();const t=turno;ensena={paso:-1,mal:''};cambia();
   try{await abre()}catch{if(ensena&&t===turno){ensena=null;cambia()}return}
   if(t!==turno||!ensena){sobra();return}
   const f=arranca();oyente=x=>{if(t!==turno||!ensena)return;if(ensena.paso<0){ensena.paso=paso;cambia()}f(x)}}
@@ -153,11 +144,10 @@ function era(){const m=duda;if(!m||ensena?.paso!==7)return;duda=null;
 function dejaEnsenar(){if(!ensena)return;ensena=null;duda=null;turno++;suelta();cambia();vigila()}
 
 /* ---------- mandos ---------- */
-function cierra(){turno++;corta?.abort();window.speechSynthesis?.cancel();frase=null;suelta();porVoz=false;deshacer=null;pon('cerrado',{pide:'',dice:'',fallo:''});setTimeout(vigila,350)}
-async function clave(k){k=k.trim();if(!k)return'Pega la clave.';const old={...G};G.k=k;
-  try{const L=(await llama('models',null,15e3)).data?.map(m=>m.id)||[];G.oir=OIR.find(m=>L.includes(m));G.ia=IA.find(m=>L.includes(m));
-    if(!G.oir||!G.ia){G=old;return'Esta cuenta no tiene los modelos que necesita Oussi.'}guarda();vigila();return''}
-  catch(e){G=old;return e.codigo===401?'Groq no reconoce esa clave. Cópiala otra vez entera.':e.texto}}
+function cierra(){turno++;C.para();window.speechSynthesis?.cancel();frase=null;suelta();porVoz=false;deshacer=null;pon('cerrado',{pide:'',dice:'',fallo:''});setTimeout(vigila,350)}
+// la de Groq empieza por gsk_; la de Google, no
+async function clave(k,google){k=k.trim();if(!k)return'Pega la clave.';if(/^gsk_/.test(k)===!!google)return google?'Esa es la clave de Groq. Aquí va la de Google.':'Esa no es la clave de Groq: empieza por gsk_.';
+  const m=await C[google?'claveGemini':'claveGroq'](k);if(!m){guarda();vigila()}return m}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ensena)dejaEnsenar();if(est!=='cerrado')cierra();descansa()}else vigila()});
 addEventListener('click',()=>{desbloquea();parado=false;mic?.c.resume().catch(()=>{});if(!mic&&!abriendo)vigila()},{capture:true,passive:true});
 // si el micrófono se queda mudo por un fallo del aparato, lo abre de nuevo
@@ -165,15 +155,16 @@ setInterval(()=>{if(mic&&oyente&&Date.now()-quieto>(mic.vivo?4000:9000))cortado(
 window.speechSynthesis?.getVoices();
 return{
   pregunta:()=>pregunta(),cierra,clave,aprende,prueba,era,dejaEnsenar,vigila,
-  escribe:q=>{const t=++turno;corta?.abort();window.speechSynthesis?.cancel();suelta();atento=false;desbloquea();porVoz=false;if(!G.k)return;if(Date.now()-ultimo>3e5)hist=[];responde(t,q)},
+  escribe:q=>{const t=++turno;C.para();window.speechSynthesis?.cancel();suelta();atento=false;desbloquea();porVoz=false;if(!G.k)return;if(Date.now()-ultimo>3e5)hist=[];responde(t,q)},
   // después de recargar para que el iPhone vuelva a preguntar: el permiso se pide con el toque
   invita(){if(G.k&&est==='cerrado')pon('listo',{pide:'',dice:'Toca el micrófono y elige «Permitir».',fallo:'',deshacer:null})},
   // el botón grande: habla ya, manda ya o cállate, según lo que esté pasando
   boton(){if(est==='abre')cierra();else if(est==='escucha')acaba?.();else pregunta()},
   deshaz(){const u=deshacer;if(!u)return;deshacer=null;u();dice='Deshecho.';cambia()},
-  quitaClave(){turno++;atento=false;suelta();G={...G,k:'',oye:false,moldes:null,umbral:0,lejos:null,umbralLejos:0};moldes=null;hist=[];guarda()},
+  quitaClave(){turno++;atento=false;suelta();Object.assign(G,{k:'',g:'',gs:null,oye:false,moldes:null,umbral:0,lejos:null,umbralLejos:0,quien:'',fallo:null});moldes=null;hist=[];guarda()},
+  quitaGemini(){Object.assign(G,{g:'',gs:null,quien:''});guarda()},
   cambia(k){G[k]=!G[k];if(k==='oye'&&G.oye&&!moldes){G.oye=false;aprende();return}guarda();if(k==='oye')G.oye?vigila():descansa()},
   // por qué no está esperando su nombre; vacío si te está escuchando
   get falta(){return!G.k?'clave':!G.oye||!moldes?'apagado':atento&&mic?.vivo?'':vetado?'permiso':sordo?'micro':parado?'toque':'abre'},
-  get ve(){return{est,falta:this.falta,cerca:!!moldes&&!G.lejos,duda:!!duda,pide,dice,fallo,nivel,deshacer:!!deshacer,clave:!!G.k,casa:G.casa,oye:G.oye,sabe:!!moldes,atento:atento&&!!mic?.vivo,sordo,vetado:vetado&&(!fallo||fallo===sordo),ensena}}
+  get ve(){return{est,lista:C.mejor,quien:G.quien,fallado:G.fallo,falta:this.falta,cerca:!!moldes&&!G.lejos,duda:!!duda,pide,dice,fallo,nivel,deshacer:!!deshacer,clave:!!G.k,casa:G.casa,oye:G.oye,sabe:!!moldes,atento:atento&&!!mic?.vivo,sordo,vetado:vetado&&(!fallo||fallo===sordo),ensena}}
 }};
