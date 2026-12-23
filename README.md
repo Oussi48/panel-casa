@@ -12,6 +12,7 @@ La pantalla sigue la lógica de Apple Home y Google Home: un menú con seis secc
 - **Entreno:** la semana, con series, repeticiones y notas de cada día.
 - **Comida:** la compra, el menú de la semana e ideas de cenas con lo que tengas.
 - **Ajustes:** la ciudad, el aspecto, el plano de la casa y las copias.
+- **Oussi:** un asistente de voz. Le preguntas cualquier cosa o le pides que apunte algo, y contesta en voz alta. Es opcional.
 - **Apuntar:** escribe o dicta «he limpiado la cocina y falta leche» y lo guarda en su sitio.
 - **Reposo:** reloj grande con lo importante del día.
 
@@ -26,6 +27,18 @@ La pantalla sigue la lógica de Apple Home y Google Home: un menú con seis secc
 La app empieza con una casa de ejemplo. Puedes dibujar la tuya en **Ajustes → Cambiar el plano**, moviendo las zonas y cambiando su tamaño,
 o cargar un archivo que ya la traiga con **Ajustes → Traer copia**. Ese archivo no va en este repositorio.
 
+## Oussi, el asistente de voz
+
+Oussi necesita una clave de [Groq](https://console.groq.com/keys), que tiene un plan gratis con límites de uso. Se pone en **Ajustes → Oussi**.
+
+1. Toca el micrófono y habla. Al callarte, la pregunta se envía sola.
+2. Para llamarlo por su nombre, activa **Contestar al oír «Oussi»** y enséñale la palabra: la dices cuatro veces, y luego una frase distinta.
+   Funciona con la app abierta y en pantalla, también en reposo.
+
+El nombre se reconoce dentro del aparato, comparando lo que oye con tus muestras (`app/oido.js`), sin enviar nada.
+La transcripción la hace Whisper y la respuesta `gpt-oss-120b`, los dos en Groq. La voz que lee la respuesta es la del propio aparato.
+Lo que Oussi apunta pasa por las mismas comprobaciones que «Apuntar» y se puede deshacer. No puede borrar nada.
+
 ## Datos y privacidad
 
 Lo que apuntas se guarda solo en el aparato donde usas la app. No hay servidor ni cuentas.
@@ -33,6 +46,11 @@ En **Ajustes → Guardar copia** puedes sacar un archivo con todo, y con **Traer
 
 La app solo se conecta a [Open-Meteo](https://open-meteo.com/) para el tiempo (recibe la ciudad que escribas)
 y, la primera vez, a cdnjs para la biblioteca 3D.
+
+Si pones una clave de Groq y hablas con Oussi, a Groq se envían la grabación de tu pregunta, el texto y los últimos mensajes de la conversación,
+más los datos de la casa que hacen falta para contestar: zonas, tareas, averías, compra, menú, entrenos, gato, basura, temporizadores y tiempo.
+Con **Que sepa de mi casa** apagado, esos datos no se envían. El plano no se envía nunca.
+La clave y las muestras de tu voz se quedan en el aparato y no van en las copias.
 
 ## Archivos
 
@@ -44,6 +62,8 @@ y, la primera vez, a cdnjs para la biblioteca 3D.
 | `app/entrenos.js` | El plan de entrenos |
 | `app/ayudante.js` | Entiende las frases de «Apuntar» y guarda las recetas |
 | `app/tiempo.js` | Consulta el tiempo |
+| `app/oussi.js` | El asistente de voz: micrófono, preguntas a Groq y voz |
+| `app/oido.js`, `app/micro.js` | Reconocen cuándo hablas y la palabra «Oussi», sin internet |
 | `sw.js` | Permite abrirla sin internet |
 
 No hay que compilar nada. Para probarla en el ordenador:

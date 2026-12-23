@@ -6,7 +6,7 @@
 <meta name="description" content="Panel de casa para un móvil en la pared: limpieza por zonas en 3D, tareas, entrenos, menú, compra, gato y temporizadores.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.groq.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -26,7 +26,8 @@
     <header class="barra">
       <b id="hm" class="hora"></b>
       <p class="que"><strong id="resumen"></strong><span id="fecha"></span></p>
-      <button class="pild" data-a="hoja" data-id="decir" id="b-decir"></button>
+      <button class="pild" data-a="oussi" id="b-oussi"><span></span><b></b></button>
+      <button class="red" data-a="hoja" data-id="decir" id="b-decir" aria-label="Apuntar"></button>
       <button class="red" data-a="reposo" id="b-reposo" aria-label="Pantalla en reposo"></button>
     </header>
     <div class="cuerpo c-inicio">
@@ -77,6 +78,8 @@
       <div class="rueda">
         <h2 class="pri">Tiempo y comidas</h2>
         <div class="grupo"><label>Ciudad<input id="set-ciudad" placeholder="Sin poner" autocomplete="off" maxlength="60"></label><label>No como<input id="set-no" placeholder="Separado por comas" autocomplete="off" maxlength="160"></label></div>
+        <h2>Asistente</h2>
+        <div class="grupo"><button data-a="hoja" data-id="oussi">Oussi<span class="nota" id="set-oussi"></span></button></div>
         <h2>Pantalla</h2>
         <div class="grupo"><button class="int" data-a="autoreposo" id="b-auto">Reposo a los 3 minutos</button><div>Aspecto<div class="seg" id="s-tema"></div></div></div>
         <p class="nota" id="instalar"></p>
@@ -87,7 +90,7 @@
         <h2>Copias</h2>
         <div class="grupo"><button data-a="guardar">Guardar copia</button><button data-a="traer">Traer copia</button><button data-a="pesos">Traer pesos de Entrenos</button></div>
         <p class="nota">Todo se guarda solo en este aparato. Guarda una copia de vez en cuando. <span id="g-copia"></span></p>
-        <p class="nota">El tiempo es de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, que solo recibe tu ciudad.</p>
+        <p class="nota">El tiempo es de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, que solo recibe tu ciudad. Oussi usa <a href="https://groq.com/" target="_blank" rel="noopener">Groq</a>, y solo si pones tu clave.</p>
       </div>
       <input type="file" id="casa-file" accept=".json,application/json" hidden><input type="file" id="gym-file" accept=".json,application/json" hidden>
     </div>
@@ -117,6 +120,16 @@
       <div id="decir-o" role="status"></div>
       <div class="chips" id="ejemplos"></div>
     </div>
+    <div data-h="oussi">
+      <div id="ou-pasos"><p class="nota">Oussi contesta con la IA de Groq, que tiene un plan gratis. Hace falta una clave tuya.</p>
+        <ol><li>Entra en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> y crea tu cuenta.</li><li>Toca <b>Create API Key</b> y copia la clave.</li><li>Pégala aquí.</li></ol>
+        <form id="f-clave" class="linea"><input id="clave-t" type="password" placeholder="gsk_…" aria-label="Clave de Groq" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200"><button class="ppal">Guardar</button></form><p id="clave-o" class="aviso" role="status"></p>
+        <p class="nota">La clave se queda en este aparato y no va en las copias. Cuando hables con Oussi, tu voz, tu pregunta y los datos de la casa que puedes ver en el panel se enviarán a Groq.</p></div>
+      <div id="ou-mandos"><div class="grupo"><button class="int" data-a="ousi" data-id="oye" id="ou-oye">Contestar al oír «Oussi»</button><button class="int" data-a="ousi" data-id="casa" id="ou-casa">Que sepa de mi casa</button><button data-a="ouaprende" id="ou-otra">Enseñarle otra vez la palabra</button><button data-a="ouquita" class="rojo">Quitar la clave</button></div>
+        <p id="ou-sordo" class="aviso" role="status"></p>
+        <p class="nota">El panel espera la palabra «Oussi» sin enviar nada. Tu voz sale hacia Groq solo después de llamarlo o de tocar el micrófono. Escuchar gasta batería: deja el móvil enchufado.</p></div>
+      <div id="ou-clase"><div class="clase"><span class="mic"></span><p><strong></strong><small></small></p></div><ul class="puntos"><li></li><li></li><li></li><li></li><li></li></ul><p class="aviso" role="status"></p><button class="sec" data-a="ouaprende" id="ou-repite">Probar de nuevo</button></div>
+    </div>
     <div data-h="nueva">
       <form id="f-nueva"><div class="seg" id="n-seg"></div>
         <input id="n-t" placeholder="¿Qué hay que hacer?" aria-label="Texto" autocomplete="off" maxlength="80">
@@ -132,7 +145,13 @@
   </div>
 </div>
 
-<div id="rest" hidden><div class="r-t"><b id="r-hm"></b><p id="r-fecha"></p><p id="r-que"></p><ul id="r-info"></ul></div><div class="hueco" id="h-rest"></div></div>
+<div id="rest" hidden><div class="r-t"><b id="r-hm"></b><p id="r-fecha"></p><p id="r-que"></p><ul id="r-info"></ul><p id="r-oye"></p></div><div class="hueco" id="h-rest"></div></div>
+<div id="oussi" role="dialog" aria-modal="true" aria-label="Oussi" hidden>
+  <button class="red" data-a="oucierra" id="o-x" aria-label="Cerrar"></button>
+  <div class="o-m"><button id="o-mic" data-a="ouboton"><i></i><span></span></button><p id="o-est" role="status"></p></div>
+  <div class="o-t"><div class="rueda" id="o-txt"><p id="o-pide"></p><p id="o-dice" aria-live="polite"></p><button class="enl" data-a="oudeshaz" id="o-des" hidden>Deshacer</button></div>
+    <form id="f-oussi" class="linea"><input id="oussi-t" placeholder="O escríbelo aquí" aria-label="Pregunta para Oussi" autocomplete="off" maxlength="400"><button class="ppal">Preguntar</button></form></div>
+</div>
 <div id="stage"><div id="labs"></div></div>
 <div id="toast" role="status" hidden><span></span><button hidden>Deshacer</button></div>
 <div id="alarma" role="alert" hidden><span></span><button data-a="vale">Parar</button></div>
@@ -142,6 +161,8 @@
 <script src="app/entrenos.js"></script>
 <script src="app/tiempo.js"></script>
 <script src="app/ayudante.js"></script>
+<script src="app/oido.js"></script>
+<script src="app/oussi.js"></script>
 <script src="app/panel.js"></script>
 </body>
 </html>

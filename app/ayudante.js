@@ -80,11 +80,12 @@ function una(t,C,A,R){const n=llano(t).replace(/[¡!¿?]/g,' '),tipo=Object.keys
   R.push('')}
 
 function pregunta(n,C){const r=C.respuestas;
-  if(/\b(entren|gimnasio|gym|corr)/.test(n))return r.entreno;if(/\b(cen|com[eoi]|menu)/.test(n)&&!/compr/.test(n))return r.menu;if(/\b(compr|falta)/.test(n))return r.compra;
-  if(/\b(suci|limpi)/.test(n))return r.limpieza;if(/\b(tiempo|llov|llueve|lluvia|frio|calor|tender|temperatura)/.test(n))return/\bmanana\b/.test(n)?r.manana:r.tiempo;if(/\b(tarea|hacer|pendiente|toca)/.test(n))return r.tareas;return''}
+  if(/\b(entren[aeo]\w*|gimnasio|gym|corr(?:o|er|emos))\b/.test(n))return r.entreno;if(/\b(cen(?:a|ar|o|amos)|comer|comemos|comida|que como|menu)\b/.test(n)&&!/compr/.test(n))return r.menu;if(/\b(compra(?:r|mos)?|compro|falta[n]?)\b/.test(n))return r.compra;
+  if(/\b(suci[oa]s?|limpi(?:a|o|as|os|ar|eza))\b/.test(n))return r.limpieza;if(/\b(tiempo|llover[a]?|lloviendo|llueve|lluvia|frio|calor|tender|temperatura)\b/.test(n)&&!/cuanto tiempo/.test(n))return/\bmanana\b/.test(n)?r.manana:r.tiempo;if(/\b(tareas?|pendientes?|toca|que (?:hay|tengo|tenemos) que hacer|que hago hoy)\b/.test(n))return r.tareas;return''}
 const AYUDA='No lo he entendido. Prueba con «he limpiado la cocina», «falta leche y pan» o «temporizador de 10 minutos».';
 function entender(t,C){t=String(t).normalize('NFC').trim();const n=llano(t);
   if(/[?¿]/.test(t)||/^(que|cual|cuanto|cuando|hay algo)\b/.test(n)){const r=pregunta(n,C);if(r)return{acciones:[],respuesta:r}}
+  if(/^[¿\s]*c[oó]mo\b.*\?|^cómo\b/i.test(t))return{acciones:[],respuesta:AYUDA}; // «¿cómo se hace…?» no es «como pizza»
   const A=[],R=[];for(const p of partes(t))una(p,C,A,R);
   return{acciones:A,respuesta:[...new Set(R.filter(Boolean))].join(' ')||(A.length?'':AYUDA)}}
 
