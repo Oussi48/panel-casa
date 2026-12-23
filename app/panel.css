@@ -231,7 +231,7 @@ summary{cursor:pointer;color:var(--acc);font-weight:550;padding:8px 0;min-height
 .linea .ppal:first-child{flex:1}
 
 /* ---------- Oussi ---------- */
-#b-oussi b{font-weight:600}#b-oussi.oye span{position:relative}
+#b-oussi b{font-weight:600}#b-oussi.mal{background:var(--boton);color:var(--sucia)}#ou-estado{font-weight:600;margin:0 6px 10px}#ou-estado:empty{display:none}#o-llama{align-self:flex-start}#b-oussi.oye span{position:relative}
 #b-oussi.oye span::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid currentColor;opacity:0;animation:onda 2.6s ease-out infinite}
 @keyframes onda{0%{transform:scale(.6);opacity:.7}70%,100%{transform:scale(1.15);opacity:0}}
 #oussi{position:fixed;inset:0 0 var(--baja);z-index:26;display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:12px;background:var(--fondo);padding:calc(var(--t) + 12px) max(18px,var(--r)) max(14px,var(--b)) max(18px,var(--l));animation:llega .2s ease-out}

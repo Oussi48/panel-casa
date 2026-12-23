@@ -125,10 +125,11 @@
         <ol><li>Entra en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> y crea tu cuenta.</li><li>Toca <b>Create API Key</b> y copia la clave.</li><li>Pégala aquí.</li></ol>
         <form id="f-clave" class="linea"><input id="clave-t" type="password" placeholder="gsk_…" aria-label="Clave de Groq" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200"><button class="ppal">Guardar</button></form><p id="clave-o" class="aviso" role="status"></p>
         <p class="nota">La clave se queda en este aparato y no va en las copias. Cuando hables con Oussi, tu voz, tu pregunta y los datos de la casa que puedes ver en el panel se enviarán a Groq.</p></div>
-      <div id="ou-mandos"><div class="grupo"><button class="int" data-a="ousi" data-id="oye" id="ou-oye">Contestar al oír «Oussi»</button><button class="int" data-a="ousi" data-id="casa" id="ou-casa">Que sepa de mi casa</button><button data-a="ouaprende" id="ou-otra">Enseñarle otra vez la palabra</button><button data-a="ouquita" class="rojo">Quitar la clave</button></div>
+      <div id="ou-mandos"><p id="ou-estado" role="status"></p><div class="grupo"><button class="int" data-a="ousi" data-id="oye" id="ou-oye">Contestar al oír «Oussi»</button><button class="int" data-a="ousi" data-id="casa" id="ou-casa">Que sepa de mi casa</button><button data-a="ouprueba" id="ou-prueba">Probar si me oye</button><button data-a="ouaprende" id="ou-otra">Enseñarle otra vez la palabra</button><button data-a="ouquita" class="rojo">Quitar la clave</button></div>
+        <p id="ou-vieja" class="nota">Enséñale otra vez la palabra: ahora también aprende a oírla desde lejos.</p>
         <p id="ou-sordo" class="aviso" role="status"></p><div id="ou-permiso"></div>
-        <p class="nota">El panel espera la palabra «Oussi» sin enviar nada. Tu voz sale hacia Groq solo después de llamarlo o de tocar el micrófono. Escuchar gasta batería: deja el móvil enchufado.</p></div>
-      <div id="ou-clase"><div class="clase"><span class="mic"></span><p><strong></strong><small></small></p></div><ul class="puntos"><li></li><li></li><li></li><li></li><li></li></ul><p class="aviso" role="status"></p><button class="sec" data-a="ouaprende" id="ou-repite">Probar de nuevo</button></div>
+        <p class="nota">Solo te oye con el panel abierto y en pantalla, no con el iPhone bloqueado ni con otra app delante. Mientras espera la palabra «Oussi», no envía nada. Tu voz sale hacia Groq solo después de llamarlo o de tocar el micrófono. Escuchar gasta batería: deja el móvil enchufado.</p></div>
+      <div id="ou-clase"><div class="clase"><span class="mic"></span><p><strong></strong><small></small></p></div><ul class="puntos"><li></li><li></li><li></li><li></li><li></li></ul><p class="aviso" role="status"></p><button class="sec" data-a="ouaprende" id="ou-repite">Probar de nuevo</button><button class="sec" data-a="ouera" id="ou-era">Sí era «Oussi»</button></div>
     </div>
     <div data-h="nueva">
       <form id="f-nueva"><div class="seg" id="n-seg"></div>
@@ -149,7 +150,7 @@
 <div id="oussi" role="dialog" aria-modal="true" aria-label="Oussi" hidden>
   <button class="red" data-a="oucierra" id="o-x" aria-label="Cerrar"></button>
   <div class="o-m"><button id="o-mic" data-a="ouboton"><i></i><span></span></button><p id="o-est" role="status"></p></div>
-  <div class="o-t"><div class="rueda" id="o-txt"><p id="o-pide"></p><p id="o-dice" aria-live="polite"></p><button class="enl" data-a="oudeshaz" id="o-des" hidden>Deshacer</button><div id="o-permiso"></div></div>
+  <div class="o-t"><div class="rueda" id="o-txt"><p id="o-pide"></p><p id="o-dice" aria-live="polite"></p><button class="enl" data-a="oudeshaz" id="o-des" hidden>Deshacer</button><div id="o-permiso"></div><button class="enl" data-a="oullama" id="o-llama" hidden>Que conteste al decir «Oussi»</button></div>
     <form id="f-oussi" class="linea"><input id="oussi-t" placeholder="O escríbelo aquí" aria-label="Pregunta para Oussi" autocomplete="off" maxlength="400"><button class="ppal">Preguntar</button></form></div>
 </div>
 <div id="stage"><div id="labs"></div></div>

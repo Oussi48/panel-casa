@@ -1,7 +1,7 @@
 /* Hace que el panel se abra también sin internet, siempre con todos los archivos de la misma versión.
    Al publicar un cambio hay que subir el número de CAJA: el aparato descarga la versión nueva entera y,
    solo si ha llegado completa, sustituye a la anterior. El tiempo no se guarda aquí. */
-const CAJA='casa-v6';
+const CAJA='casa-v7';
 const PROPIOS=['./','app/panel.css','app/muebles.js','app/motor3d.js','app/entrenos.js','app/tiempo.js','app/ayudante.js','app/oido.js','app/micro.js','app/oussi.js','app/panel.js','manifest.webmanifest','iconos/casa-180.png','iconos/casa-192.png'];
 const AJENOS=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 

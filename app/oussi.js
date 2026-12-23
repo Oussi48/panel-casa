@@ -3,10 +3,12 @@
 window.Oussi=({casa,haz,local,cambia})=>{
 const API='https://api.groq.com/openai/v1/',HZ=16000;
 const OIR=['whisper-large-v3-turbo','whisper-large-v3'],IA=['openai/gpt-oss-120b','openai/gpt-oss-20b'];
-let G={k:'',oir:OIR[0],ia:IA[0],casa:true,oye:false,moldes:null,umbral:0};
+let G={k:'',oir:OIR[0],ia:IA[0],casa:true,oye:false,moldes:null,umbral:0,lejos:null,umbralLejos:0};
 try{G={...G,...JSON.parse(localStorage.getItem('panel-oussi')||'{}')}}catch{}
 const guarda=()=>{try{localStorage.setItem('panel-oussi',JSON.stringify(G))}catch{}cambia()};
-let moldes=G.moldes?Oido.saca(G.moldes):null;
+// las muestras de la palabra, de cerca y como sonarían de lejos, cada grupo con su límite
+const grupos=()=>G.moldes?[{m:Oido.saca(G.moldes),u:G.umbral},...(G.lejos?[{m:Oido.saca(G.lejos),u:G.umbralLejos}]:[])]:null;
+let moldes=grupos();
 // est: cerrado, abre (esperando al micrófono), escucha, piensa, habla o listo. turno cambia al empezar o cerrar, y anula lo que quedaba a medias
 let est='cerrado',turno=0,pide='',dice='',fallo='',deshacer=null,hist=[],porVoz=false,corta=null;
 const pon=(e,o={})=>{est=e;if('pide'in o)pide=o.pide;if('dice'in o)dice=o.dice;if('fallo'in o)fallo=o.fallo;if('deshacer'in o)deshacer=o.deshacer;cambia()};
@@ -41,7 +43,7 @@ let atento=false,parado=false;
 async function vigila(){if(parado||!G.oye||!moldes||!G.k||est!=='cerrado'||ensena||document.hidden||atento)return;const t=turno;atento=true;
   try{await abre()}catch{atento=false;return}
   if(t!==turno||est!=='cerrado'||ensena||document.hidden){atento=false;if(est==='cerrado'&&!ensena)suelta();return}
-  const v=new Oido.Vigia(moldes,G.umbral),cola=[];
+  const v=new Oido.Vigia(moldes),cola=[];
   oyente=x=>{cola.push(x);if(cola.length>10)cola.shift();if(v.mete(x)){atento=false;pregunta({nombre:true,cola:[...cola],antes:v.e})}};cambia()}
 function descansa(){if(atento){atento=false;suelta();cambia()}}
 
@@ -117,23 +119,38 @@ function lee(t,fin){const s=window.speechSynthesis;let ya=false;const f=()=>{if(
 
 /* ---------- enseñarle la palabra ---------- */
 let ensena=null;
-async function aprende(){turno++;corta?.abort();atento=false;suelta();est='cerrado';desbloquea();const M=[],t=turno;ensena={paso:-1,mal:''};cambia();
+const largo=e=>e.fin-e.ini;
+async function clase(paso,arranca){turno++;corta?.abort();atento=false;suelta();est='cerrado';desbloquea();const t=turno;ensena={paso:-1,mal:''};cambia();
   try{await abre()}catch{if(ensena&&t===turno){ensena=null;cambia()}return}
   if(t!==turno||!ensena){sobra();return}
-  let e=new Oido.Escucha(),v=null,peor=9,pausa=0;
-  oyente=x=>{if(t!==turno||!ensena)return;if(ensena.paso<0){ensena.paso=0;cambia()}
-    if(pausa>0){pausa--;if(v)v.reinicia();e=new Oido.Escucha();return}
-    if(ensena.paso<4){e.mete(x);nivel=volumen(e);if(e.voz||e.fin<0||e.ini<0)return;const n=e.fin-e.ini,m=n>=22&&n<=140?Oido.muestra(e):null;
+  const f=arranca();oyente=x=>{if(t!==turno||!ensena)return;if(ensena.paso<0){ensena.paso=paso;cambia()}f(x)}}
+const aprende=()=>clase(0,()=>{const M=[],L=[];let e=new Oido.Escucha(),X=[],v=null,pausa=0;
+  return x=>{
+    if(pausa>0){pausa--;if(v)v.reinicia();e=new Oido.Escucha();X=[];return}
+    if(ensena.paso<4){X.push(x);e.mete(x);nivel=volumen(e);if(e.voz||e.fin<0||e.ini<0)return;const n=largo(e),m=n>=22&&n<=140?Oido.muestra(e):null;
       if(!m)ensena.mal=n<22?'Ha sonado muy corto. Dilo un poco más claro.':'Ha sonado muy largo. Di solo «Oussi».';
       else if(M.length&&Math.min(...M.map(a=>Oido.dtw(a,m)))>2.6)ensena.mal='No se parece a las otras. Dilo como siempre lo dirás.';
-      else{M.push(m);ensena.mal='';ensena.paso=M.length;if(M.length===4){v=new Oido.Vigia(M,0);const o=v.nota.bind(v);v.nota=()=>{const s=o();if(s<peor)peor=s;return 9}}}
-      pausa=25;e=new Oido.Escucha();cambia();return}
+      else{const y=new Float32Array(X.length*320);X.forEach((q,i)=>y.set(q,i*320));const l=Oido.lejana(y,e);if(l)L.push(l);
+        M.push(m);ensena.mal='';ensena.paso=M.length;if(M.length===4)v=new Oido.Vigia(L.length===4?[{m:M},{m:L}]:[{m:M}],true)}
+      pausa=25;e=new Oido.Escucha();X=[];cambia();return}
     // una frase que no es su nombre, para saber dónde poner el límite con esta voz
     v.mete(x);const q=v.e;nivel=volumen(q);if(q.fin<0||q.voz||q.n-q.fin<45)return;
-    const l=Oido.limite(M,peor);
-    if(l.m*1.25>peor*.85){suelta();ensena={paso:5,mal:'No distingo bien la palabra. Prueba de nuevo, más cerca y siempre igual.'};cambia();return}
-    moldes=M;G.moldes=Oido.guarda(M);G.umbral=l.u;G.oye=true;suelta();ensena={paso:6,mal:''};guarda();setTimeout(()=>{if(ensena?.paso===6)dejaEnsenar()},2600)}}
-function dejaEnsenar(){if(!ensena)return;ensena=null;turno++;suelta();cambia();vigila()}
+    const [l,k]=v.g.map((g,i)=>Oido.limite(g.m,v.peor[i]));
+    if(l.m*1.25>v.peor[0]*.85){suelta();ensena={paso:5,mal:'No distingo bien la palabra. Prueba de nuevo, más cerca y siempre igual.'};cambia();return}
+    G.moldes=Oido.guarda(M);G.umbral=l.u;G.lejos=k?Oido.guarda(L):null;G.umbralLejos=k?k.u:0;moldes=grupos();G.oye=true;suelta();ensena={paso:6,mal:''};guarda();setTimeout(()=>{if(ensena?.paso===6)dejaEnsenar()},2600)}});
+// probar si te oye desde donde lo vas a llamar; si no te reconoce, puedes decirle que sí era la palabra y la aprende
+let duda=null;
+const prueba=()=>{if(!moldes)return;return clase(7,()=>{const v=new Oido.Vigia(moldes);let pausa=0,visto=0,callado=0,total=0;duda=null;
+  return x=>{if(++total>6000){dejaEnsenar();return}
+    if(pausa>0){pausa--;return}
+    const si=v.mete(x),q=v.e;nivel=volumen(q);callado=q.voz?0:callado+1;
+    if(si){ensena.bien=(ensena.bien||0)+1;ensena.mal='';duda=null;total=0;v.reinicia();visto=0;callado=0;pausa=30;cambia()}
+    else if(!q.voz&&q.fin>visto&&q.n-q.fin>12){visto=q.fin;const n=largo(q);if(n<18)return;duda=n>=22&&n<=140?Oido.muestra(q):null;ensena.mal=duda?'He oído tu voz, pero no me ha parecido «Oussi».':'He oído voces, pero no «Oussi».';cambia()}
+    else if(callado===450&&!duda){ensena.mal='No me llega ninguna voz. Acércate y mira que nada tape el micrófono, que está abajo, junto al cargador.';cambia()}}})};
+function era(){const m=duda;if(!m||ensena?.paso!==7)return;duda=null;
+  if(Math.min(...moldes[0].m.map(a=>Oido.dtw(a,m)))>3.4)ensena.mal='Ha sonado muy distinto. Dilo otra vez, un poco más claro.';
+  else{const g=moldes[0].m;g.push(m);if(g.length>8)g.splice(4,1);G.moldes=Oido.guarda(g);ensena.mal='Aprendido. Dilo otra vez.';guarda()}cambia()}
+function dejaEnsenar(){if(!ensena)return;ensena=null;duda=null;turno++;suelta();cambia();vigila()}
 
 /* ---------- mandos ---------- */
 function cierra(){turno++;corta?.abort();window.speechSynthesis?.cancel();frase=null;suelta();porVoz=false;deshacer=null;pon('cerrado',{pide:'',dice:'',fallo:''});setTimeout(vigila,350)}
@@ -147,14 +164,16 @@ addEventListener('click',()=>{desbloquea();parado=false;mic?.c.resume().catch(()
 setInterval(()=>{if(mic&&oyente&&Date.now()-quieto>(mic.vivo?4000:9000))cortado(!mic.vivo)},2000);
 window.speechSynthesis?.getVoices();
 return{
-  pregunta:()=>pregunta(),cierra,clave,aprende,dejaEnsenar,vigila,
+  pregunta:()=>pregunta(),cierra,clave,aprende,prueba,era,dejaEnsenar,vigila,
   escribe:q=>{const t=++turno;corta?.abort();window.speechSynthesis?.cancel();suelta();atento=false;desbloquea();porVoz=false;if(!G.k)return;if(Date.now()-ultimo>3e5)hist=[];responde(t,q)},
   // después de recargar para que el iPhone vuelva a preguntar: el permiso se pide con el toque
   invita(){if(G.k&&est==='cerrado')pon('listo',{pide:'',dice:'Toca el micrófono y elige «Permitir».',fallo:'',deshacer:null})},
   // el botón grande: habla ya, manda ya o cállate, según lo que esté pasando
   boton(){if(est==='abre')cierra();else if(est==='escucha')acaba?.();else pregunta()},
   deshaz(){const u=deshacer;if(!u)return;deshacer=null;u();dice='Deshecho.';cambia()},
-  quitaClave(){turno++;atento=false;suelta();G={...G,k:'',oye:false,moldes:null,umbral:0};moldes=null;hist=[];guarda()},
+  quitaClave(){turno++;atento=false;suelta();G={...G,k:'',oye:false,moldes:null,umbral:0,lejos:null,umbralLejos:0};moldes=null;hist=[];guarda()},
   cambia(k){G[k]=!G[k];if(k==='oye'&&G.oye&&!moldes){G.oye=false;aprende();return}guarda();if(k==='oye')G.oye?vigila():descansa()},
-  get ve(){return{est,pide,dice,fallo,nivel,deshacer:!!deshacer,clave:!!G.k,casa:G.casa,oye:G.oye,sabe:!!moldes,atento:atento&&!!mic?.vivo,sordo,vetado:vetado&&(!fallo||fallo===sordo),ensena}}
+  // por qué no está esperando su nombre; vacío si te está escuchando
+  get falta(){return!G.k?'clave':!G.oye||!moldes?'apagado':atento&&mic?.vivo?'':vetado?'permiso':sordo?'micro':parado?'toque':'abre'},
+  get ve(){return{est,falta:this.falta,cerca:!!moldes&&!G.lejos,duda:!!duda,pide,dice,fallo,nivel,deshacer:!!deshacer,clave:!!G.k,casa:G.casa,oye:G.oye,sabe:!!moldes,atento:atento&&!!mic?.vivo,sordo,vetado:vetado&&(!fallo||fallo===sordo),ensena}}
 }};

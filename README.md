@@ -34,6 +34,8 @@ Oussi necesita una clave de [Groq](https://console.groq.com/keys), que tiene un 
 1. Toca el micrófono y habla. Al callarte, la pregunta se envía sola.
 2. Para llamarlo por su nombre, activa **Contestar al oír «Oussi»** y enséñale la palabra: la dices cuatro veces, y luego una frase distinta.
    Funciona con la app abierta y en pantalla, también en reposo.
+   En **Probar si me oye** ves si te reconoce desde donde lo vas a llamar; si falla, dile que sí era la palabra y la aprende.
+   Si en Inicio pone «No te oigo», toca ahí.
 
 El iPhone puede volver a pedir el permiso del micrófono cada vez que se abre la app. Si no lo pide, se cambia en los ajustes del iPhone, en **Apps → Safari → Micrófono**.
 
