@@ -38,12 +38,12 @@ y, la primera vez, a cdnjs para la biblioteca 3D.
 
 | Archivo | Qué hace |
 |---|---|
-| `index.html`, `css/panel.css` | La pantalla y su aspecto |
-| `js/panel.js` | La lógica del panel. La casa de ejemplo está en la función `demo()` |
-| `js/motor3d.js`, `js/muebles.js` | La maqueta 3D, con [Three.js](https://threejs.org/) |
-| `js/entrenos.js` | El plan de entrenos |
-| `js/ayudante.js` | Entiende las frases de «Apuntar» y guarda las recetas |
-| `js/tiempo.js` | Consulta el tiempo |
+| `index.html`, `app/panel.css` | La pantalla y su aspecto |
+| `app/panel.js` | La lógica del panel. La casa de ejemplo está en la función `demo()` |
+| `app/motor3d.js`, `app/muebles.js` | La maqueta 3D, con [Three.js](https://threejs.org/) |
+| `app/entrenos.js` | El plan de entrenos |
+| `app/ayudante.js` | Entiende las frases de «Apuntar» y guarda las recetas |
+| `app/tiempo.js` | Consulta el tiempo |
 | `sw.js` | Permite abrirla sin internet |
 
 No hay que compilar nada. Para probarla en el ordenador:
@@ -53,3 +53,6 @@ python -m http.server 8741
 ```
 
 y abre `http://localhost:8741`.
+
+Al publicar un cambio, sube el número de `CAJA` en `sw.js` para que los aparatos descarguen la versión nueva.
+En `localhost` no se guarda nada sin internet, salvo que abras `http://localhost:8741/?sw`.

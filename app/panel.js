@@ -311,7 +311,7 @@ function brief(){const L=[],t=wxNow(),h=new Date().getHours(),g=gymDay(),x=g.ite
 const left=t=>{if(!t)return'';const s=Math.max(0,Math.ceil((t.end-Date.now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
 
 /* ---------- reloj, avisos y reposo ---------- */
-let min='',idle=Date.now(),au=null,beeps=0;
+let min='',idle=Date.now(),au=null,beeps=0,nueva=false; // nueva: hay otra versión lista
 function sound(){try{au??=new(window.AudioContext||window.webkitAudioContext)();au.resume()}catch{}}
 function beep(){if(!au)return;[0,.18,.36].forEach((d,i)=>{const o=au.createOscillator(),g=au.createGain(),t=au.currentTime+d;o.frequency.value=[660,880,1100][i];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.17);o.connect(g).connect(au.destination);o.start(t);o.stop(t+.2)})}
 function cuenta(){const n=Date.now(),L=list('timers').sort((a,b)=>a.end-b.end);for(const e of document.querySelectorAll('.tm'))if(S.timers[e.dataset.id])e.querySelector('small').textContent='Quedan '+left(S.timers[e.dataset.id]);
@@ -319,9 +319,9 @@ function cuenta(){const n=Date.now(),L=list('timers').sort((a,b)=>a.end-b.end);f
   const f=L.filter(t=>t.end<=n);$('alarma').hidden=!f.length;if(f.length){$('alarma').children[0].textContent=f.map(t=>t.n).join(' y ')+(f.length>1?' han terminado':' ha terminado');if(beeps++%3===0&&beeps<60)beep()}else beeps=0}
 function tick(){const d=new Date(),hm=d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}),quieto=Date.now()-idle,escribe=/INPUT|SELECT/.test(document.activeElement?.tagName||'');
   if(hm!==min){min=hm;$('hm').textContent=$('r-hm').textContent=hm;$('r-fecha').textContent=diaLargo(dstr(0));
-    if(hm==='04:00'&&resting&&navigator.onLine!==false&&!list('timers').length)location.reload(); // de madrugada, por si hay versión nueva
     if(resting){$('rest').firstElementChild.style.transform=`translate(${Math.random()*14-7|0}px,${Math.random()*24-12|0}px)`;V.turn(.12)}wxAuto();if(ready&&!$('plan').matches(':active'))changed()}
   if((view!=='inicio'||hoja)&&quieto>12e4&&!escribe)go('inicio'); // vuelve solo al inicio
+  if(nueva&&!hoja&&!escribe&&quieto>2e3){nueva=false;location.reload()}
   cuenta();if(pref.auto&&!resting&&view==='inicio'&&!hoja&&quieto>18e4)reposo(true)}
 function reposo(on){resting=on;idle=Date.now();if(!on)V.reset();$('rest').hidden=!on;render()}
 $('rest').addEventListener('click',()=>{reposo(false);wxAuto()});
@@ -352,7 +352,8 @@ function cargar(){let d=null;try{d=JSON.parse(localStorage.getItem('panel-casa')
 addEventListener('storage',e=>{if(e.key==='panel-casa'){cargar();changed()}});
 cargar();ready=true;render();tick();setInterval(tick,1000);wxAuto();
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// la versión nueva se descarga entera por detrás; cuando está lista, la pantalla se recarga en cuanto nadie la toca
+if('serviceWorker'in navigator&&(location.hostname!=='localhost'||location.search==='?sw')){const w=navigator.serviceWorker,habia=!!w.controller;w.addEventListener('controllerchange',()=>{nueva=habia});w.register('sw.js').then(r=>setInterval(()=>r.update().catch(()=>{}),216e5)).catch(()=>{})}
 if(/iPhone|iPad/.test(navigator.userAgent)&&!instalada)toast('Para instalarla: Compartir, Añadir a pantalla de inicio',0,9000);
 }
 
