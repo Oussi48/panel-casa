@@ -102,7 +102,7 @@ const A={
   tiempo:()=>weather(),guardar:()=>guardarCopia(),traer:()=>$('casa-file').click(),pesos:()=>$('gym-file').click(),
   gym:id=>gymDone(id),diagym:id=>{diaGym=id;changed()},
   deshaz:()=>{undoAsk?.();undoAsk=null;say.ask='Deshecho.';changed()},ejemplo:id=>{$('decir-t').value=EJ[+id];$('decir-t').focus()},
-  oussi:()=>{if(!O.ve.clave){abre('oussi');return}O.pregunta()},ouboton:()=>O.boton(),oucierra:()=>O.cierra(),oudeshaz:()=>O.deshaz(),ousi:k=>O.cambia(k),ouaprende:()=>O.aprende(),ouquita:()=>O.quitaClave(),
+  oussi:()=>{if(!O.ve.clave){abre('oussi');return}O.pregunta()},ouboton:()=>O.boton(),oucierra:()=>O.cierra(),oudeshaz:()=>O.deshaz(),ousi:k=>O.cambia(k),ouaprende:()=>O.aprende(),ouquita:()=>O.quitaClave(),oupermiso:()=>{try{sessionStorage.setItem('panel-permiso','1')}catch{}location.reload()},
   dia:id=>{dia=id;const m=S.menu[id]||{};$('dia-c').value=m.c||'';$('dia-n').value=m.n||'';$('dia-i').value=(m.i||[]).join(', ');abre('dia')},
   semana:()=>fillWeek(),semanacompra:()=>{let n=0;const u=record(()=>{n=addMany(week().flatMap(d=>S.menu[d]?.i||[]))});n?toast(pl(n,'cosa añadida','cosas añadidas')+' a la compra',u):toast('Ya estaba todo en la compra.')},
   cenar:id=>{const x=ideas[+id],d=freeDay();if(!x)return;const u=record(()=>put('menu',d,plan(d,'n',x.plato,[...x.usa,...x.falta],x.pasos)));toast(`${x.plato}, para cenar ${dayName(d)}`,u)},
@@ -185,11 +185,13 @@ function local(t){const r=Ayudante.entender(t,contexto());if(r.acciones.length&&
   const h=[],u=record(()=>act(r.acciones,h));if(!h.length&&(!r.respuesta||/^No lo he entendido/.test(r.respuesta)))return null;return{dice:[h.length?cap(h.join(', '))+'.':'',r.respuesta].filter(Boolean).join(' '),deshacer:h.length?u:null}}
 const O=window.Oussi({casa:casaEscrita,haz,local,cambia:()=>{if(ready)pintaOussi()}});
 const ESTADO={abre:'Un momento…',escucha:'Te escucho',piensa:'Pensando…',habla:'',listo:'Toca para hablar'},MANDO={abre:'Cancelar',escucha:'Enviar ya',piensa:'Empezar de nuevo',habla:'Callar y volver a preguntar',listo:'Hablar'};
+// el iPhone no vuelve a preguntar hasta que la página se abre de nuevo
+const PERMISO='<button class="sec" data-a="oupermiso">Volver a pedirlo</button><p class="nota">Cuando el iPhone pregunte, elige <b>Permitir</b>. Si no pregunta, abre los ajustes del iPhone, entra en <b>Apps → Safari → Micrófono</b> y elige <b>Preguntar</b>. Después cierra el panel del todo y ábrelo otra vez.</p>';
 let antes=null,moviendo=0;
 function pintaOussi(){const v=O.ve,on=v.est!=='cerrado',p=$('oussi');
   if(on&&p.hidden){antes=document.activeElement;if(hoja)cierra();$('oussi-t').value='';p.hidden=false;$('nav').inert=document.querySelector('main').inert=$('rest').inert=true;$('o-mic').focus({focusVisible:false})}
   else if(!on&&!p.hidden){p.hidden=true;document.activeElement?.blur();$('nav').inert=document.querySelector('main').inert=$('rest').inert=false;if(antes?.isConnected)antes.focus({preventScroll:true,focusVisible:false});antes=null;idle=Date.now()}
-  if(on){p.dataset.e=v.est;$('o-est').textContent=ESTADO[v.est]||'';$('o-mic').setAttribute('aria-label',MANDO[v.est]);pon('o-pide',esc(v.pide));pon('o-dice',v.fallo?`<span class="mal">${esc(v.fallo)}</span>`:v.dice?esc(v.dice):v.pide||!['abre','escucha'].includes(v.est)?'':'Pregúntame lo que quieras o dime qué apunto.');p.classList.toggle('largo',v.dice.length>170);$('o-des').hidden=!v.deshacer;const mi=v.est==='habla'?'para':'mic';if($('o-mic').dataset.i!==mi){$('o-mic').dataset.i=mi;$('o-mic').lastElementChild.innerHTML=IC[mi]}}
+  if(on){p.dataset.e=v.est;$('o-est').textContent=ESTADO[v.est]||'';$('o-mic').setAttribute('aria-label',MANDO[v.est]);pon('o-pide',esc(v.pide));pon('o-dice',v.fallo?`<span class="mal">${esc(v.fallo)}</span>`:v.dice?esc(v.dice):v.pide||!['abre','escucha'].includes(v.est)?'':'Pregúntame lo que quieras o dime qué apunto.');p.classList.toggle('largo',v.dice.length>170);$('o-des').hidden=!v.deshacer;pon('o-permiso',v.vetado&&v.fallo?PERMISO:'');const mi=v.est==='habla'?'para':'mic';if($('o-mic').dataset.i!==mi){$('o-mic').dataset.i=mi;$('o-mic').lastElementChild.innerHTML=IC[mi]}}
   $('b-oussi').lastElementChild.textContent=v.atento?'Di «Oussi»':'Oussi';$('b-oussi').classList.toggle('oye',v.atento);$('b-oussi').setAttribute('aria-label',v.atento?'Oussi, esperando a que lo llames':'Hablar con Oussi');
   pon('r-oye',v.atento?IC.mic+'Di «Oussi»':'');$('set-oussi').textContent=!v.clave?'Sin clave':v.oye?'Atento':'Al tocar';
   if(hoja==='oussi')HOJAS.oussi();if(!moviendo&&(v.est==='escucha'||v.ensena))moviendo=requestAnimationFrame(late)}
@@ -309,7 +311,7 @@ const PINTA={
   plano(){if(!S.rooms[edit])edit=Object.keys(S.rooms)[0]||null;drawPlan();const r=S.rooms[edit];$('edita').hidden=!r;if(r){valor('ed-n',r.n);$('ed-t').value=r.t;$('ed-e').textContent=pl(+r.every,'día','días')}}
 };
 const HOJAS={
-  oussi(){const v=O.ve,n=v.ensena;$('ou-pasos').hidden=v.clave;$('ou-mandos').hidden=!v.clave||!!n;$('ou-clase').hidden=!n;$('clave-o').textContent=say.clave||'';$('ou-oye').setAttribute('aria-pressed',v.oye);$('ou-casa').setAttribute('aria-pressed',v.casa);$('ou-otra').hidden=!v.sabe;$('ou-sordo').textContent=v.sordo;
+  oussi(){const v=O.ve,n=v.ensena;$('ou-pasos').hidden=v.clave;$('ou-mandos').hidden=!v.clave||!!n;$('ou-clase').hidden=!n;$('clave-o').textContent=say.clave||'';$('ou-oye').setAttribute('aria-pressed',v.oye);$('ou-casa').setAttribute('aria-pressed',v.casa);$('ou-otra').hidden=!v.sabe;$('ou-sordo').textContent=v.sordo;pon('ou-permiso',v.vetado?PERMISO:'');
     if(n){const c=$('ou-clase'),[t,s]=n.paso<0?['Un momento…','Abriendo el micrófono.']:n.paso<4?['Di «Oussi»',n.paso?'Otra vez, como siempre lo dirás.':'Desde donde sueles estar, con voz normal.']:n.paso===4?['Ahora di «Sí, claro»','Así aprende a distinguirlo.']:n.paso===5?['No ha salido bien','']:['Listo','Ya puedes llamarlo.'];c.querySelector('strong').textContent=t;c.querySelector('small').textContent=s;c.querySelector('.aviso').textContent=n.mal;[...c.querySelectorAll('li')].forEach((e,i)=>e.classList.toggle('si',n.paso>i&&n.paso!==5));$('ou-repite').hidden=n.paso!==5}},
   decir(){pon('decir-o',(say.ask?`<p>${esc(say.ask)}</p>`:'')+(undoAsk?'<button data-a="deshaz">Deshacer</button>':''));pon('ejemplos',EJ.map((x,i)=>`<button data-a="ejemplo" data-id="${i}">${x}</button>`).join(''))},
   nueva(){pon('n-seg',seg('tipo',[['tarea','Tarea'],['averia','Avería'],['nota','Nota']],tipo));$('n-rl').hidden=tipo!=='tarea';$('n-t').placeholder={tarea:'¿Qué hay que hacer?',averia:'¿Qué se ha roto?',nota:'¿Qué quieres recordar?'}[tipo];opts('n-z',[['','Ninguna'],...list('rooms').map(r=>[r.id,r.n])])},
@@ -378,11 +380,12 @@ $('casa-file').addEventListener('change',async e=>{const f=e.target.files[0];if(
 
 /* ---------- arranque ---------- */
 const instalada=navigator.standalone||matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches;
+document.documentElement.classList.toggle('app',!!instalada);
 for(const e of document.querySelectorAll('.clase .mic'))e.innerHTML=IC.mic;$('b-oussi').firstElementChild.innerHTML=IC.mic;
 for(const [id,h] of [['b-decir',IC.lapiz],['o-x',IC.x],['b-reposo',IC.luna],['b-nueva',IC.mas+'Añadir'],['b-zona',IC.mas+'Zona'],['z-volver',IC.atras],['p-volver',IC.atras],['casa-f',IC.sig]])$(id).innerHTML=h;
 function cargar(){let d=null;try{d=JSON.parse(localStorage.getItem('panel-casa'))}catch{}d=d&&d.rooms?d:demo();for(const c of COLS)S[c]=d[c]||{}}
 addEventListener('storage',e=>{if(e.key==='panel-casa'){cargar();changed()}});
-cargar();ready=true;render();pintaOussi();tick();setInterval(tick,1000);wxAuto();O.vigila();
+cargar();ready=true;render();pintaOussi();tick();setInterval(tick,1000);wxAuto();let pedir=null;try{pedir=sessionStorage.getItem('panel-permiso');sessionStorage.removeItem('panel-permiso')}catch{}if(pedir)O.invita();else O.vigila();
 navigator.storage?.persist?.().catch(()=>{});
 // la versión nueva se descarga entera por detrás; cuando está lista, la pantalla se recarga en cuanto nadie la toca
 if('serviceWorker'in navigator&&(location.hostname!=='localhost'||location.search==='?sw')){const w=navigator.serviceWorker,habia=!!w.controller;w.addEventListener('controllerchange',()=>{nueva=habia});w.register('sw.js').then(r=>setInterval(()=>r.update().catch(()=>{}),216e5)).catch(()=>{})}

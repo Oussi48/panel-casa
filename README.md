@@ -35,6 +35,8 @@ Oussi necesita una clave de [Groq](https://console.groq.com/keys), que tiene un 
 2. Para llamarlo por su nombre, activa **Contestar al oír «Oussi»** y enséñale la palabra: la dices cuatro veces, y luego una frase distinta.
    Funciona con la app abierta y en pantalla, también en reposo.
 
+El iPhone puede volver a pedir el permiso del micrófono cada vez que se abre la app. Si no lo pide, se cambia en los ajustes del iPhone, en **Apps → Safari → Micrófono**.
+
 El nombre se reconoce dentro del aparato, comparando lo que oye con tus muestras (`app/oido.js`), sin enviar nada.
 La transcripción la hace Whisper y la respuesta `gpt-oss-120b`, los dos en Groq. La voz que lee la respuesta es la del propio aparato.
 Lo que Oussi apunta pasa por las mismas comprobaciones que «Apuntar» y se puede deshacer. No puede borrar nada.

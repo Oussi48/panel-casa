@@ -13,7 +13,7 @@ const pon=(e,o={})=>{est=e;if('pide'in o)pide=o.pide;if('dice'in o)dice=o.dice;i
 
 /* ---------- micrófono ---------- */
 const volumen=e=>Math.max(0,Math.min(1,(e.e-Math.max(-60,e.suelo)-4)/40));
-let mic=null,abriendo=null,calma=1,otraVez=null,oyente=null,nivel=0,sordo='',quieto=0;
+let mic=null,abriendo=null,calma=1,otraVez=null,oyente=null,nivel=0,sordo='',vetado=false,quieto=0;
 async function abre(){if(mic)return mic;return abriendo??=(async()=>{let s,c;try{
     if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Object.assign(Error(),{name:'SinMicro'});
     s=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -24,9 +24,9 @@ async function abre(){if(mic)return mic;return abriendo??=(async()=>{let s,c;try
       if(x[0]===0&&x[99]===0&&x[319]===0){if(++mic.cero>(atento?250*calma:60)&&oyente){if(atento)calma=Math.min(64,calma*2);cortado();return}}else{mic.cero=0;calma=1}
       oyente?.(x)};
     const t=s.getAudioTracks()[0];t.onended=t.onmute=()=>{if(mic?.s===s)cortado()};
-    quieto=Date.now();sordo='';return mic={s,c,vivo:false,cero:0}
+    quieto=Date.now();sordo='';vetado=false;return mic={s,c,vivo:false,cero:0}
   }catch(e){s?.getTracks().forEach(t=>t.stop());c?.close().catch(()=>{});
-    sordo=e?.name==='NotAllowedError'?'El micrófono no tiene permiso. Actívalo en los ajustes del iPhone.':e?.name==='SinMicro'?'Este navegador no deja usar el micrófono.':'No he podido abrir el micrófono.';throw e}
+    vetado=e?.name==='NotAllowedError';sordo=vetado?'El micrófono no tiene permiso.':e?.name==='SinMicro'?'Este navegador no deja usar el micrófono.':'No he podido abrir el micrófono.';throw e}
   finally{abriendo=null;cambia()}})()}
 // una llamada, otra app o un fallo del iPhone pueden quitarle el micrófono al panel
 function cortado(mudo){atento=false;parado=!!mudo;suelta();const o=otraVez;otraVez=null;if(o&&!mudo&&(est==='escucha'||est==='abre')){o();return}
@@ -149,10 +149,12 @@ window.speechSynthesis?.getVoices();
 return{
   pregunta:()=>pregunta(),cierra,clave,aprende,dejaEnsenar,vigila,
   escribe:q=>{const t=++turno;corta?.abort();window.speechSynthesis?.cancel();suelta();atento=false;desbloquea();porVoz=false;if(!G.k)return;if(Date.now()-ultimo>3e5)hist=[];responde(t,q)},
+  // después de recargar para que el iPhone vuelva a preguntar: el permiso se pide con el toque
+  invita(){if(G.k&&est==='cerrado')pon('listo',{pide:'',dice:'Toca el micrófono y elige «Permitir».',fallo:'',deshacer:null})},
   // el botón grande: habla ya, manda ya o cállate, según lo que esté pasando
   boton(){if(est==='abre')cierra();else if(est==='escucha')acaba?.();else pregunta()},
   deshaz(){const u=deshacer;if(!u)return;deshacer=null;u();dice='Deshecho.';cambia()},
   quitaClave(){turno++;atento=false;suelta();G={...G,k:'',oye:false,moldes:null,umbral:0};moldes=null;hist=[];guarda()},
   cambia(k){G[k]=!G[k];if(k==='oye'&&G.oye&&!moldes){G.oye=false;aprende();return}guarda();if(k==='oye')G.oye?vigila():descansa()},
-  get ve(){return{est,pide,dice,fallo,nivel,deshacer:!!deshacer,clave:!!G.k,casa:G.casa,oye:G.oye,sabe:!!moldes,atento:atento&&!!mic?.vivo,sordo,ensena}}
+  get ve(){return{est,pide,dice,fallo,nivel,deshacer:!!deshacer,clave:!!G.k,casa:G.casa,oye:G.oye,sabe:!!moldes,atento:atento&&!!mic?.vivo,sordo,vetado:vetado&&(!fallo||fallo===sordo),ensena}}
 }};
