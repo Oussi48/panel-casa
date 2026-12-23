@@ -19,7 +19,7 @@ async function abre(){if(mic)return mic;return abriendo??=(async()=>{let s,c;try
     s=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     c=new AudioContext();c.resume().catch(()=>{});await c.audioWorklet.addModule('app/micro.js');
     const n=new AudioWorkletNode(c,'micro'),g=c.createGain();g.gain.value=0;c.createMediaStreamSource(s).connect(n);n.connect(g).connect(c.destination);
-    n.port.onmessage=e=>{quieto=Date.now();const x=e.data;if(mic?.s!==s)return;mic.vivo=true;
+    n.port.onmessage=e=>{quieto=Date.now();const x=e.data;if(mic?.s!==s)return;if(!mic.vivo){mic.vivo=true;cambia()}
       // silencio perfecto: el iPhone ha dejado mudo el micrófono sin avisar
       if(x[0]===0&&x[99]===0&&x[319]===0){if(++mic.cero>(atento?250*calma:60)&&oyente){if(atento)calma=Math.min(64,calma*2);cortado();return}}else{mic.cero=0;calma=1}
       oyente?.(x)};
@@ -154,5 +154,5 @@ return{
   deshaz(){const u=deshacer;if(!u)return;deshacer=null;u();dice='Deshecho.';cambia()},
   quitaClave(){turno++;atento=false;suelta();G={...G,k:'',oye:false,moldes:null,umbral:0};moldes=null;hist=[];guarda()},
   cambia(k){G[k]=!G[k];if(k==='oye'&&G.oye&&!moldes){G.oye=false;aprende();return}guarda();if(k==='oye')G.oye?vigila():descansa()},
-  get ve(){return{est,pide,dice,fallo,nivel,deshacer:!!deshacer,clave:!!G.k,casa:G.casa,oye:G.oye,sabe:!!moldes,atento:atento&&!!mic,sordo,ensena}}
+  get ve(){return{est,pide,dice,fallo,nivel,deshacer:!!deshacer,clave:!!G.k,casa:G.casa,oye:G.oye,sabe:!!moldes,atento:atento&&!!mic?.vivo,sordo,ensena}}
 }};

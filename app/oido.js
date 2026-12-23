@@ -31,7 +31,8 @@ class Escucha{
   constructor(){this.resto=new Float32Array(0);this.T=[];this.n=0;this.suelo=-50;this.voz=false;this.on=0;this.off=0;this.ini=-1;this.fin=-1;this.R=new Float32Array(BANDAS);this.nR=0}
   // devuelve cuántas tramas nuevas hay
   mete(x){const j=new Float32Array(this.resto.length+x.length);j.set(this.resto);j.set(x,this.resto.length);let i=0,k=0;
-    for(;i+N<=j.length;i+=PASO,k++){const t=trama(j.subarray(i,i+N)),e=t[BANDAS];this.T.push(t);if(this.T.length>400)this.T.shift();this.n++;
+    for(;i+N<=j.length;i+=PASO,k++){const t=trama(j.subarray(i,i+N)),e=t[BANDAS];if(!this.n&&e<-88)continue; // el micrófono aún no ha arrancado
+      this.T.push(t);if(this.T.length>400)this.T.shift();this.n++;
       // el suelo es el volumen de la habitación cuando nadie habla: baja y sube despacio, y aprende al empezar
       this.e=this.n===1?e:this.e*.6+e*.4;const f=this.suelo;
       this.suelo=Math.max(-72,this.n<=15?(this.n===1?e:f+(e-f)/this.n):e<f-15?f+(e-f)*.12:e<f?f-.3:f+(this.voz?(this.n-this.ini>250?.05:.004):.1));
